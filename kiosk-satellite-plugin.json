@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "tomtom-route-probe",
+  "name": "TomTom Route Probe",
+  "version": "0.1.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.3",
+  "entryClass": "local.tomtom.RouteProbe",
+  "description": "Tests the read-only TomTom route request from a native dashboard.",
+  "author": "Max",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "ha",
+    "dashboard.card"
+  ],
+  "settings": [
+    {
+      "key": "entry",
+      "title": "TomTom config entry ID",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "commands": [
+    {
+      "id": "probe",
+      "title": "Test TomTom-route"
+    }
+  ],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "route",
+        "name": "TomTom Routetest",
+        "template": "cards/route.json",
+        "size": {
+          "columns": 12,
+          "rows": 3
+        }
+      }
+    ]
+  }
+}

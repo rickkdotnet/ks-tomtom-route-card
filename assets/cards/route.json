@@ -1,0 +1,23 @@
+{
+  "type": "column",
+  "padding": 12,
+  "gap": 8,
+  "justify": "center",
+  "children": [
+    {
+      "type": "text",
+      "text": "TomTom Routetest",
+      "weight": "bold"
+    },
+    {
+      "type": "text",
+      "text": "=data.probe.summary ?? 'Stel het TomTom config entry ID in.'",
+      "max_lines": 3
+    },
+    {
+      "type": "text",
+      "text": "=data.probe.detail ?? ''",
+      "max_lines": 2
+    }
+  ]
+}
