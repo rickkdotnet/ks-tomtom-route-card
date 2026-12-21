@@ -15,11 +15,12 @@ public final class RouteProbe implements KioskPlugin {
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
         host = h;
-        configure(settings);
+        entry = readEntry(settings);
+        runProbe();
     }
 
     @Override public synchronized void configure(Map<String, Object> settings) {
-        String next = String.valueOf(settings.getOrDefault("entry", "")).trim();
+        String next = readEntry(settings);
         if (next.equals(entry) && request != 0) return;
         entry = next;
         runProbe();
@@ -51,35 +52,39 @@ public final class RouteProbe implements KioskPlugin {
             return;
         }
         Map<?, ?> route = map(data);
-        int points = countPoints(route.get("points"));
-        if (points < 2) { publish("HA antwoordt, maar geen bruikbare route.", "Controleer of dit een TomTom-route is."); return; }
-        if (!(route.get("live") instanceof Map)) { publish(points + " routepunten · geen live-data", "Kies een live-route of wacht op de eerste peiling."); return; }
+        List<double[]> points = RouteDrawing.points(route.get("points"));
+        if (points.size() < 2) { publish("HA antwoordt, maar geen bruikbare route.", "Controleer of dit een TomTom-route is."); return; }
         Map<?, ?> live = map(route.get("live"));
-        int usable = 0;
-        for (Object section : list(live.get("sections"))) {
-            if (countPoints(map(section).get("points")) >= 2) usable++;
-        }
+        Object raw = live.get("sections");
+        List<?> sections = raw instanceof List ? (List<?>) raw : Collections.emptyList();
+        List<Map<String,Object>> ops = RouteDrawing.make(points, sections);
+        int shown = ops.size() - 1;
+        String summary = shown == 0 ? "Geen verkeerssegmenten om te tekenen" : shown + (shown == 1 ? " verkeerssegment" : " verkeerssegmenten");
         Object delay = live.get("delay");
-        String detail = delay instanceof Number ? "Vertraging: " + ((Number) delay).longValue() + " s" : "Vertraging onbekend";
-        if (usable == 0) detail += " · herhaal bij file";
-        publish(points + " routepunten · " + usable + " verkeerssegmenten met geometrie", detail);
+        String detail = "Vertraging onbekend";
+        if (delay instanceof Number && ((Number) delay).longValue() >= 0) {
+            long seconds = ((Number) delay).longValue();
+            detail = String.format(java.util.Locale.ROOT, "Vertraging +%d:%02d", seconds / 60, seconds % 60);
+        }
+        publish(summary, detail, ops);
+    }
+
+    private static String readEntry(Map<String,Object> settings) {
+        Object entry = settings.get("entry");
+        return entry instanceof String ? ((String) entry).trim() : "";
     }
 
     private static Map<?, ?> map(Object o) { return o instanceof Map ? (Map<?, ?>) o : Collections.emptyMap(); }
-    private static List<?> list(Object o) { return o instanceof List ? (List<?>) o : Collections.emptyList(); }
-    private static int countPoints(Object o) {
-        int count = 0;
-        for (Object point : list(o)) {
-            List<?> p = list(point);
-            if (p.size() == 2 && p.get(0) instanceof Number && p.get(1) instanceof Number) count++;
-        }
-        return count;
-    }
 
     private void publish(String summary, String detail) {
+        publish(summary, detail, Collections.emptyList());
+    }
+
+    private void publish(String summary, String detail, List<Map<String,Object>> ops) {
         Map<String, Object> data = new HashMap<>();
         data.put("summary", summary);
         data.put("detail", detail);
+        data.put("ops", ops);
         host.publishCardData("probe", data);
     }
 }
