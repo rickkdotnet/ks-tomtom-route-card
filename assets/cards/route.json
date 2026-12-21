@@ -1,174 +1,211 @@
 {
-  "type": "column",
-  "gap": 4,
-  "children": [
-    {
-      "type": "text",
-      "text": "=config.title",
-      "weight": "bold",
-      "visible": "=len(config.title ?? '') > 0"
-    },
-    {
-      "type": "stack",
-      "width": 270,
-      "height": 180,
-      "children": [
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[0]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 0,
-            "top": 0
-          }
-        },
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[1]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 90,
-            "top": 0
-          }
-        },
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[2]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 180,
-            "top": 0
-          }
-        },
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[3]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 0,
-            "top": 90
-          }
-        },
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[4]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 90,
-            "top": 90
-          }
-        },
-        {
-          "type": "image",
-          "src": "=data.probe.tiles[5]",
-          "width": 90,
-          "height": 90,
-          "fit": "fill",
-          "position": {
-            "left": 180,
-            "top": 90
-          }
-        },
-        {
-          "type": "vector",
-          "width": 270,
-          "height": 180,
-          "view_box": [
-            270,
-            180
-          ],
-          "fit": "fill",
-          "ops": "=data.probe.ops",
-          "position": {
-            "left": 0,
-            "top": 0
-          }
-        },
-        {
-          "type": "vector",
-          "width": 270,
-          "height": 180,
-          "view_box": [
-            270,
-            180
-          ],
-          "fit": "fill",
-          "position": {
-            "left": 0,
-            "top": 0
-          },
-          "ops": [
-            {
-              "type": "repeat",
-              "items": "=config.entities",
-              "as": "row",
-              "ops": [
+  "type": "box",
+  "shell": false,
+  "padding": "=config.map_inset ?? 0",
+  "let": {
+    "route_id": "=len(config.route_sensor ?? '') > 0 ? data.probe.selections[config.route_sensor] : data.probe.default_id",
+    "route_layer": "=data.probe.routes[route_id]"
+  },
+  "child": {
+    "type": "column",
+    "align": "stretch",
+    "fill": true,
+    "children": [
+      {
+        "type": "text",
+        "text": "=config.title",
+        "weight": "bold",
+        "visible": "=len(config.title ?? '') > 0"
+      },
+      {
+        "type": "stack",
+        "flex": 1,
+        "children": [
+          {
+            "type": "box",
+            "fill": "skin.box",
+            "position": {
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "child": {
+              "type": "column",
+              "fill": true,
+              "align": "stretch",
+              "children": [
                 {
-                  "type": "group",
-                  "visible": "=data.probe.markers[row.entity] != null",
-                  "ops": [
+                  "type": "row",
+                  "fill": true,
+                  "align": "stretch",
+                  "flex": 1,
+                  "children": [
                     {
-                      "type": "circle",
-                      "cx": "=data.probe.markers[row.entity].x",
-                      "cy": "=data.probe.markers[row.entity].y",
-                      "r": 5,
-                      "fill": "#0F766E",
-                      "stroke": "#FFFFFF",
-                      "width": 2,
-                      "visible": "=config.marker_style == 'dot'"
+                      "type": "image",
+                      "src": "=route_layer.tiles[0]",
+                      "fit": "fill",
+                      "flex": 1
                     },
                     {
-                      "type": "icon",
-                      "cx": "=data.probe.markers[row.entity].x",
-                      "cy": "=data.probe.markers[row.entity].y - 7",
-                      "size": 16,
-                      "icon": "mdi:map-marker",
-                      "fill": "#0F766E",
-                      "visible": "=config.marker_style == 'pin'"
+                      "type": "image",
+                      "src": "=route_layer.tiles[1]",
+                      "fit": "fill",
+                      "flex": 1
                     },
                     {
-                      "type": "text",
-                      "x": "=data.probe.markers[row.entity].x",
-                      "y": "=data.probe.markers[row.entity].y + 5",
-                      "text": "=data.probe.markers[row.entity].name",
-                      "size": 10,
-                      "align": "center",
-                      "fill": "#111827",
-                      "visible": "=config.show_name"
+                      "type": "image",
+                      "src": "=route_layer.tiles[2]",
+                      "fit": "fill",
+                      "flex": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "fill": true,
+                  "align": "stretch",
+                  "flex": 1,
+                  "children": [
+                    {
+                      "type": "image",
+                      "src": "=route_layer.tiles[3]",
+                      "fit": "fill",
+                      "flex": 1
+                    },
+                    {
+                      "type": "image",
+                      "src": "=route_layer.tiles[4]",
+                      "fit": "fill",
+                      "flex": 1
+                    },
+                    {
+                      "type": "image",
+                      "src": "=route_layer.tiles[5]",
+                      "fit": "fill",
+                      "flex": 1
                     }
                   ]
                 }
               ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "type": "text",
-      "text": "=data.probe.detail ?? ''",
-      "weight": "bold",
-      "visible": "=config.show_delay"
-    },
-    {
-      "type": "text",
-      "text": "=data.probe.summary ?? 'Stel het TomTom config entry ID in.'",
-      "max_lines": 2
-    },
-    {
-      "type": "text",
-      "text": "© OpenStreetMap contributors",
-      "size": 10
-    }
-  ]
+          },
+          {
+            "type": "vector",
+            "view_box": [
+              270,
+              180
+            ],
+            "fit": "fill",
+            "ops": "=route_layer.ops",
+            "position": {
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            }
+          },
+          {
+            "type": "vector",
+            "view_box": [
+              270,
+              180
+            ],
+            "fit": "fill",
+            "position": {
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "ops": [
+              {
+                "type": "repeat",
+                "items": "=config.entities",
+                "as": "row",
+                "ops": [
+                  {
+                    "type": "group",
+                    "visible": "=route_layer.markers[row.entity] != null",
+                    "ops": [
+                      {
+                        "type": "circle",
+                        "cx": "=route_layer.markers[row.entity].x",
+                        "cy": "=route_layer.markers[row.entity].y",
+                        "r": 5,
+                        "fill": "#0F766E",
+                        "stroke": "#FFFFFF",
+                        "width": 2,
+                        "visible": "=config.marker_style == 'dot'"
+                      },
+                      {
+                        "type": "icon",
+                        "cx": "=route_layer.markers[row.entity].x",
+                        "cy": "=route_layer.markers[row.entity].y - 7",
+                        "size": 16,
+                        "icon": "mdi:map-marker",
+                        "fill": "#0F766E",
+                        "visible": "=config.marker_style == 'pin'"
+                      },
+                      {
+                        "type": "text",
+                        "x": "=route_layer.markers[row.entity].x",
+                        "y": "=route_layer.markers[row.entity].y + 5",
+                        "text": "=route_layer.markers[row.entity].name",
+                        "size": 10,
+                        "align": "center",
+                        "fill": "#111827",
+                        "visible": "=config.show_name"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "=route_layer.notice ?? 'Geen kaartvoorbeeld. Kies een TomTom-reistijdensensor en sla de kaart op.'",
+            "max_lines": 3,
+            "align": "center",
+            "visible": "=route_layer.tiles == null"
+          },
+          {
+            "type": "box",
+            "position": {
+              "right": 2,
+              "bottom": 1
+            },
+            "padding": 3,
+            "radius": 3,
+            "fill": "#F8FAFC",
+            "visible": "=route_layer.tiles != null",
+            "child": {
+              "type": "text",
+              "text": "© OpenStreetMap contributors",
+              "color": "#111827",
+              "size": 9
+            }
+          },
+          {
+            "type": "box",
+            "position": {
+              "left": 2,
+              "top": 2
+            },
+            "padding": 3,
+            "radius": 3,
+            "fill": "#F8FAFC",
+            "visible": "=route_layer.tiles != null && route_layer.notice != null",
+            "child": {
+              "type": "text",
+              "text": "=route_layer.notice",
+              "color": "#111827",
+              "size": 10
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

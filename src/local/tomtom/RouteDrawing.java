@@ -70,9 +70,9 @@ final class RouteDrawing {
     List<Map<String,Object>> make(List<double[]> route, List<?> sections) {
         if (route.size() < 2) return Collections.emptyList();
         List<Map<String,Object>> ops = new ArrayList<>();
-        ops.add(poly(route, BLUE, 5, 600));
+        ops.add(poly(route, BLUE, 5, 400));
         List<Map<String,Object>> severe = new ArrayList<>();
-        int budget = 600;
+        int budget = 300;
         for (Object item : sections) {
             if (!(item instanceof Map) || budget < 2) continue;
             Map<?, ?> section = (Map<?, ?>) item;

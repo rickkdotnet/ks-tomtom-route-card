@@ -1,23 +1,20 @@
 # TomTom Routepreview
 
-Native dashboard card for Kiosk Satellite 2026.12.18+. The blue line is the route; orange and red show returned traffic segments (red for TomTom magnitude 3 or higher). Blue alone does not mean traffic is clear. The delay label is for the whole route. The background uses the same Home Assistant `/api/map_tiles/raster/{z}/{x}/{y}.png` endpoint as the native Map card (HA 2026.9+). Six tiles load via the kiosk’s existing HA image connection, with OpenStreetMap attribution. No extra TomTom requests. If tiles fail, the route stays visible.
+Map-only native dashboard card for Kiosk Satellite 2026.12.18+. It uses the same OpenStreetMap tiles via Home Assistant (`/api/map_tiles/raster/{z}/{x}/{y}.png`, HA 2026.9+) as the built-in Map card. The route is blue; orange and red show returned traffic segments. No separate map credential or extra TomTom requests.
 
-## Install
+## Install and configure
 
-Import `dist/tomtom-route-probe-0.4.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. The plugin and card IDs are unchanged from 0.1.0, so a local upgrade should retain the existing card and config entry setting. For a fresh install, enable the plugin, pick the route in Plugin Manager → TomTom-route, then add TomTom Routepreview. The picker discovers TomTom routes by their travel-time sensors and displays their integration names; use Refresh next to the picker if the list is stale. The selected route is shared by the plugin's cards on this kiosk, not selected independently per card.
+Install `dist/tomtom-route-probe-0.5.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. Existing cards keep their settings and fall back to the plugin's previously selected default route until overridden.
 
-Give the card about seven rows and at least 270 logical pixels of content width. In the card editor set the title, choose people, device trackers and zones, choose pin or dot markers, and toggle names or the delay label. Markers use live HA positions, are clipped to the selected route's map area, and are limited to 16 subscribed entities across cards. Zones are markers, not radius circles. No position history, map gestures or fit-to-entities setting.
+- In each card's editor, set **Route (TomTom-reistijdensensor)** to the relevant TomTom travel-time sensor. The editor uses the native sensor picker, which also lists non-TomTom sensors; choose the `*_travel_time` entity from the TomTom integration. The sensor identifies the route; its value is not displayed.
+- To switch by time or trip state, add separate outbound and return cards and set their native **Visibility** conditions using Home Assistant helpers or other states. Configure the return trip as a separate routing entry in TomTom, with start and destination reversed. Select a person or device tracker on the return card to show their live position if it falls in the displayed route map.
+- Use native card width and rows to size the map. The original fixed canvas and card shell are gone; tile grid and overlays stretch together. For undistorted tiles, choose card dimensions close to a 3:2 map area. **Kaartrand (dp)** adds optional inset, default zero. Title is optional; the plugin no longer shows travel-time or delay values, so those can live in native sensor cards next to the map.
+- The plugin warms newly selected routes as soon as the host exposes the card settings. If a preview has not received plugin data, it shows a placeholder; save the card to check live tile rendering. The plugin cannot force the host to expose an unsaved preview to `getCardSettings`.
 
-The plugin reads the saved route as soon as its card becomes visible, then every two minutes by default (configurable from one to fifteen minutes). It does not poll while hidden, including under the screensaver. A transient HA error keeps the last successful route visible with an error caption. The `Test TomTom-route` plugin action still triggers a manual refresh. Automatic refresh reads the existing TomTom integration result; it does not force a new TomTom poll.
+The plugin caches up to four configured routes per kiosk and refreshes the set while any route card is shown. The SDK reports visibility by card type, not by instance. Default interval: two minutes (adjustable from one to fifteen). Hidden cards do not trigger periodic polling. A transient HA error keeps the previous route with a status caption. `Test TomTom-route` refreshes manually. Markers use live HA positions for up to 16 selected people, trackers and zones per kiosk. Zones are markers, not radius circles. No GPS trail, fit-to-entities or automatic direction switching is implemented by the plugin itself.
 
 ## Build and test
 
-Requires Python 3, JDK 17+ (`JAVA_HOME`), and Android SDK platform 35 plus build-tools (`ANDROID_HOME`). From the repository:
+Requires Python 3, JDK 17+ (`JAVA_HOME`), and Android SDK platform 35 plus build-tools (`ANDROID_HOME`). Run `sh build.sh` from the repository. It uses a pinned upstream SDK checkout in the ignored `.tooling/` directory, builds the Android ZIP, runs the mocked host integration tests, and checks the package. Actual tile rendering and editor previews need a live kiosk test.
 
-```sh
-sh build.sh
-```
-
-This clones the upstream plugin SDK into the ignored `.tooling/` directory, uses a pinned revision, builds the Android ZIP, and runs assertion-enabled JVM tests with a simulated host. It checks the package with the upstream validator. Only an on-device test verifies actual rendering.
-
-The plugin calls `tomtom/route` through the existing HA connection. A `too_large` error means the host's 32 KB WebSocket reply cap was exceeded, before processing by the plugin. The schematic uses one Web Mercator tile grid for the route and sections and bounds the published geometry. No tokens or personal route coordinates belong in the repository.
+A large TomTom reply can exceed the host's 32 KB WebSocket reply cap before the plugin receives it. Published geometry is bounded separately. Do not commit credentials or personal route coordinates.

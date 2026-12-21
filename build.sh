@@ -18,7 +18,7 @@ cp="$root/dist/kiosk-plugin-sdk-1.jar:$a"
 classes="$root/.tooling/test-classes"
 mkdir -p "$classes"
 "$JAVA_HOME/bin/javac" -cp "$cp" -d "$classes" src/local/tomtom/*.java tests/*.java
-"$JAVA_HOME/bin/java" -ea -cp "$classes:$cp" ProbeTest
+"$JAVA_HOME/bin/java" -ea -cp "$classes:$cp" MapCardsTest
 PYTHONPATH="$sdk/tools" python3 -c '
 import io, json, zipfile
 from pathlib import Path

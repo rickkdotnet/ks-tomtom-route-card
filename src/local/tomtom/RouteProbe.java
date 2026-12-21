@@ -17,16 +17,25 @@ import me.jxl.kiosk.plugins.PluginHost;
 public final class RouteProbe implements KioskPlugin {
     private PluginHost host;
     private String entry = "";
-    private long request, visibilityRevision, settingsRevision, choicesRevision;
-    private boolean shown, inFlight;
+    private long visibilityRevision, settingsRevision, choicesRevision;
+    private boolean shown;
+    private static final int MAX_ROUTES = 4;
+    private static final class RouteState {
+        boolean loading;
+        RouteDrawing drawing;
+        Map<String,Object> content = Collections.emptyMap();
+    }
+    private final Map<String,RouteState> routes = new java.util.LinkedHashMap<>();
+    private Map<String,String> sensors = Collections.emptyMap();
+    private Set<String> selectedSensors = Collections.emptySet();
+    private boolean usesDefault;
+    private Map<String,Object> lastPublished;
     private int minutes = 2;
     private ScheduledExecutorService timer;
     private ScheduledFuture<?> polling, markerUpdate;
     private final Set<String> watched = new LinkedHashSet<>();
     private final Map<String,Map<?,?>> entities = new HashMap<>();
-    private RouteDrawing drawing;
     private String choiceKey, choiceRun;
-    private Map<String,Object> current;
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
         host = h;
@@ -42,23 +51,17 @@ public final class RouteProbe implements KioskPlugin {
                 if (host != null && ok && revision == visibilityRevision) visibility(map(data));
             }
         });
-        discover(null);
+        if (choiceKey == null && sensors.isEmpty()) discover(null);
     }
 
     @Override public synchronized void configure(Map<String, Object> settings) {
         String next = readEntry(settings);
         int refresh = interval(settings);
         if (next.equals(entry) && refresh == minutes) return;
-        if (!next.equals(entry)) {
-            entry = next;
-            drawing = null;
-            request++;
-            inFlight = false;
-            publish(entry.isEmpty() ? "Kies een route in Plugin Manager." : "Route ophalen…", "");
-        }
+        entry = next;
         minutes = refresh;
         schedule();
-        if (shown) runProbe();
+        reconcileRoutes();
     }
 
     @Override public synchronized void execute(String command, Map<String, Object> arguments) {
@@ -82,6 +85,8 @@ public final class RouteProbe implements KioskPlugin {
             Map<String,String> choices = RouteChoices.parse(render.get("result"));
             if (render.containsKey("error")) finishChoices("error", "Home Assistant kon de TomTom-routes niet opzoeken.");
             else {
+                sensors = RouteChoices.sensors(render.get("result"));
+                reconcileRoutes();
                 host.setSettingChoices("entry", choices.keySet().toArray(new String[0]), choices.values().toArray(new String[0]));
                 finishChoices("success", choices.size() + " TomTom-routes gevonden.");
             }
@@ -91,11 +96,12 @@ public final class RouteProbe implements KioskPlugin {
     }
 
     @Override public synchronized void stop() {
-        request++; visibilityRevision++; settingsRevision++;
-        shown = false; inFlight = false; host = null;
+        visibilityRevision++; settingsRevision++;
+        shown = false; host = null;
         if (timer != null) timer.shutdownNow();
         polling = null; markerUpdate = null; choiceKey = null; choiceRun = null;
-        current = null; drawing = null; watched.clear(); entities.clear();
+        routes.clear(); sensors = Collections.emptyMap(); selectedSensors = Collections.emptySet();
+        watched.clear(); entities.clear(); usesDefault = false; lastPublished = null;
     }
 
     private void visibility(Map<?,?> status) {
@@ -151,7 +157,12 @@ public final class RouteProbe implements KioskPlugin {
             synchronized (this) {
                 if (host == null || !ok || revision != settingsRevision) return;
                 Set<String> selected = new LinkedHashSet<>();
+                Set<String> routeSensors = new LinkedHashSet<>();
+                boolean defaultSelected = false;
                 for (Object card : list(map(map(data).get("cards")).get("route"))) {
+                    Object sensor = map(card).get("route_sensor");
+                    if (sensor instanceof String && !((String)sensor).isEmpty()) routeSensors.add((String)sensor);
+                    else defaultSelected = true;
                     for (Object row : list(map(card).get("entities"))) {
                         Object id = map(row).get("entity");
                         if (id instanceof String && ((String)id).matches("(person|device_tracker|zone)\\.[a-z0-9_]{1,230}") && ((String)id).length() <= 64 && selected.size() < 16) selected.add((String)id);
@@ -163,59 +174,75 @@ public final class RouteProbe implements KioskPlugin {
                     entities.remove(id); host.unsubscribe("ha.entity." + id);
                 }
                 for (String id : watched) if (!old.contains(id)) host.subscribe("ha.entity." + id);
-                queueMarkers();
+                boolean newSensor = !selectedSensors.containsAll(routeSensors);
+                selectedSensors = routeSensors; usesDefault = defaultSelected;
+                reconcileRoutes();
+                if (newSensor && choiceKey == null && !sensors.keySet().containsAll(routeSensors)) discover(null);
             }
         });
     }
 
     private void queueMarkers() {
-        if (markerUpdate == null && current != null) markerUpdate = timer.schedule(() -> {
+        if (markerUpdate == null && !routes.isEmpty()) markerUpdate = timer.schedule(() -> {
             synchronized (this) {
                 markerUpdate = null;
-                if (host != null && current != null) publishCurrent();
+                if (host != null) publishCurrent();
             }
         }, 300, TimeUnit.MILLISECONDS);
     }
 
-    private void runProbe() {
-        if (host == null || inFlight) return;
-        if (entry.isEmpty()) { publish("Kies een route in Plugin Manager.", ""); return; }
-        long ticket = ++request;
-        inFlight = true;
-        if (drawing == null) publish("Route ophalen via Home Assistant…", "");
-        Map<String, Object> message = new HashMap<>();
-        message.put("type", "tomtom/route");
-        message.put("config_entry_id", entry);
-        host.haCall(message, (ok, data, error) -> finish(ticket, ok, data, error));
+    private void reconcileRoutes() {
+        Set<String> wanted = new LinkedHashSet<>();
+        if (usesDefault && !entry.isEmpty()) wanted.add(entry);
+        for (String sensor : selectedSensors) {
+            String id = sensors.get(sensor);
+            if (id != null && wanted.size() < MAX_ROUTES) wanted.add(id);
+        }
+        routes.keySet().retainAll(wanted);
+        for (String id : wanted) if (!routes.containsKey(id)) {
+            RouteState state = new RouteState();
+            routes.put(id, state);
+            requestRoute(id, state); // One fetch for newly configured cards, also in the editor.
+        }
+        publishCurrent();
     }
 
-    private synchronized void finish(long ticket, boolean ok, Object data, String error) {
-        if (host == null || request != ticket) return;
-        inFlight = false;
+    private void runProbe() {
+        if (host == null) return;
+        for (Map.Entry<String,RouteState> route : new java.util.ArrayList<>(routes.entrySet())) requestRoute(route.getKey(), route.getValue());
+    }
+
+    private void requestRoute(String id, RouteState state) {
+        if (state.loading) return;
+        state.loading = true;
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "tomtom/route");
+        message.put("config_entry_id", id);
+        host.haCall(message, (ok, data, error) -> finish(id, state, ok, data, error));
+    }
+
+    private synchronized void finish(String id, RouteState state, boolean ok, Object data, String error) {
+        if (host == null || routes.get(id) != state) return;
+        state.loading = false;
+        Map<String,Object> content = new HashMap<>(state.content);
         if (!ok) {
-            String code = error == null ? "onbekend" : error.split(":", 2)[0];
-            String message = "Verversen mislukt: " + (code.matches("[a-zA-Z0-9_]{1,60}") ? code : "onbekend");
-            if (drawing == null) publish(message, "");
-            else { current.put("summary", message + " · laatste route"); publishCurrent(); }
-            return;
+            content.put("notice", state.drawing == null ? "Route ophalen mislukt" : "Laatst bekende route");
+        } else {
+            Map<?, ?> route = map(data);
+            List<double[]> points = RouteDrawing.points(route.get("points"));
+            if (points.size() < 2) {
+                state.drawing = null;
+                content.clear();
+                content.put("notice", "Geen routegeometrie beschikbaar");
+            } else {
+                state.drawing = new RouteDrawing(points);
+                content.clear();
+                content.put("ops", state.drawing.make(points, list(map(route.get("live")).get("sections"))));
+                content.put("tiles", state.drawing.tiles());
+            }
         }
-        Map<?, ?> route = map(data);
-        List<double[]> points = RouteDrawing.points(route.get("points"));
-        if (points.size() < 2) { drawing = null; publish("HA antwoordt, maar geen bruikbare route.", "Controleer of dit een TomTom-route is."); return; }
-        Map<?, ?> live = map(route.get("live"));
-        Object raw = live.get("sections");
-        List<?> sections = raw instanceof List ? (List<?>) raw : Collections.emptyList();
-        drawing = new RouteDrawing(points);
-        List<Map<String,Object>> ops = drawing.make(points, sections);
-        int shown = ops.size() - 1;
-        String summary = shown == 0 ? "Geen verkeerssegmenten om te tekenen" : shown + (shown == 1 ? " verkeerssegment" : " verkeerssegmenten");
-        Object delay = live.get("delay");
-        String detail = "Vertraging onbekend";
-        if (delay instanceof Number && ((Number) delay).longValue() >= 0) {
-            long seconds = ((Number) delay).longValue();
-            detail = String.format(java.util.Locale.ROOT, "Vertraging +%d:%02d", seconds / 60, seconds % 60);
-        }
-        publish(summary, detail, ops, drawing.tiles());
+        state.content = content;
+        publishCurrent();
     }
 
     private static String readEntry(Map<String,Object> settings) {
@@ -224,35 +251,34 @@ public final class RouteProbe implements KioskPlugin {
     }
 
     private static List<?> list(Object o) { return o instanceof List ? (List<?>) o : Collections.emptyList(); }
-
     private static Map<?, ?> map(Object o) { return o instanceof Map ? (Map<?, ?>) o : Collections.emptyMap(); }
 
-    private void publish(String summary, String detail) {
-        publish(summary, detail, Collections.emptyList(), Collections.emptyList());
-    }
-
-    private void publish(String summary, String detail, List<Map<String,Object>> ops, List<String> tiles) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("summary", summary);
-        data.put("detail", detail);
-        data.put("ops", ops);
-        data.put("tiles", tiles);
-        current = data;
-        publishCurrent();
-    }
-
     private void publishCurrent() {
-        Map<String,Object> markers = new HashMap<>();
-        if (drawing != null) for (Map.Entry<String,Map<?,?>> e : entities.entrySet()) {
-            Map<?,?> attrs = e.getValue();
-            Object lat = attrs.get("latitude"), lon = attrs.get("longitude"), rawName = attrs.get("friendly_name");
-            if (!(lat instanceof Number) || !(lon instanceof Number)) continue;
-            String name = rawName instanceof String ? (String)rawName : e.getKey();
-            Map<String,Object> marker = drawing.marker(((Number)lat).doubleValue(), ((Number)lon).doubleValue(), name.substring(0, Math.min(40, name.length())));
-            if (marker != null) markers.put(e.getKey(), marker);
+        Map<String,Object> drawings = new HashMap<>();
+        for (Map.Entry<String,RouteState> route : routes.entrySet()) {
+            RouteState state = route.getValue();
+            Map<String,Object> markers = new HashMap<>();
+            if (state.drawing != null) for (Map.Entry<String,Map<?,?>> e : entities.entrySet()) {
+                Map<?,?> attrs = e.getValue();
+                Object lat = attrs.get("latitude"), lon = attrs.get("longitude"), rawName = attrs.get("friendly_name");
+                if (!(lat instanceof Number) || !(lon instanceof Number)) continue;
+                String name = rawName instanceof String ? (String)rawName : e.getKey();
+                Map<String,Object> marker = state.drawing.marker(((Number)lat).doubleValue(), ((Number)lon).doubleValue(), name.substring(0, Math.min(40, name.length())));
+                if (marker != null) markers.put(e.getKey(), marker);
+            }
+            Map<String,Object> layer = new HashMap<>(state.content);
+            layer.put("markers", markers);
+            drawings.put(route.getKey(), layer);
         }
-        Map<String,Object> data = new HashMap<>(current);
-        data.put("markers", markers);
-        host.publishCardData("probe", data);
+        Map<String,Object> data = new HashMap<>();
+        data.put("default_id", entry);
+        Map<String,String> selected = new HashMap<>();
+        for (String sensor : selectedSensors) if (sensors.containsKey(sensor) && selected.size() < 32) selected.put(sensor, sensors.get(sensor));
+        data.put("selections", selected);
+        data.put("routes", drawings);
+        if (!data.equals(lastPublished)) {
+            host.publishCardData("probe", data);
+            lastPublished = data;
+        }
     }
 }

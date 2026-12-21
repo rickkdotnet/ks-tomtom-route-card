@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -18,7 +18,7 @@
   "settings": [
     {
       "key": "entry",
-      "title": "TomTom-route",
+      "title": "Standaardroute (optioneel)",
       "type": "string",
       "default": "",
       "choices": "plugin",
@@ -52,10 +52,18 @@
         },
         "settings": [
           {
+            "key": "route_sensor",
+            "type": "entity",
+            "name": "Route (TomTom-reistijdensensor)",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
             "key": "title",
             "type": "text",
             "name": "Titel",
-            "default": "TomTom Routepreview"
+            "default": ""
           },
           {
             "key": "entities",
@@ -90,10 +98,13 @@
             "default": true
           },
           {
-            "key": "show_delay",
-            "type": "switch",
-            "name": "Vertraging tonen",
-            "default": true
+            "key": "map_inset",
+            "type": "number",
+            "name": "Kaartrand (dp)",
+            "min": 0,
+            "max": 24,
+            "step": 2,
+            "default": 0
           }
         ]
       }
