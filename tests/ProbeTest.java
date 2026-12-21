@@ -32,8 +32,22 @@ public class ProbeTest {
         assert orange.get("stroke").equals("#FB923C");
         assert red.get("stroke").equals("#F87171");
         assert base.get("points").equals(orange.get("points")) && base.get("points").equals(red.get("points"));
-        assert ((List<?>) base.get("points")).get(1).equals(144);
-        assert ((List<?>) base.get("points")).get(3).equals(16);
+        List<?> tiles = (List<?>) output.get("tiles");
+        assert tiles.size() == 6;
+        String[] parts = tiles.get(0).toString().split("/");
+        assert tiles.get(0).toString().startsWith("/api/map_tiles/raster/");
+        int zoom = Integer.parseInt(parts[4]), left = Integer.parseInt(parts[5]);
+        int top = Integer.parseInt(parts[6].replace(".png", ""));
+        int n = 1 << zoom;
+        List<?> xy = (List<?>) base.get("points");
+        assert xy.get(0).equals((int)Math.round(((4 + 180) / 360.0 * n - left) * 90));
+        double lat = Math.toRadians(51);
+        double mercator = (1 - Math.log((1 + Math.sin(lat)) / (1 - Math.sin(lat))) / (2 * Math.PI)) / 2;
+        assert xy.get(1).equals((int)Math.round((mercator * n - top) * 90));
+        assert (int)xy.get(1) > (int)xy.get(3);
+        for (int i = 0; i < 6; i++) {
+            assert tiles.get(i).equals("/api/map_tiles/raster/" + zoom + "/" + ((left + i%3)%n) + "/" + (top + i/3) + ".png");
+        }
         probe.execute("probe", Map.of());
         reply.onResult(true, Map.of("points", points, "live", Map.of("sections", List.of())), null);
         assert ((List<?>) output.get("ops")).size() == 1;
@@ -43,6 +57,6 @@ public class ProbeTest {
         probe.stop();
         reply.onResult(true, Map.of(), null);
         assert output.get("summary").toString().endsWith("too_large");
-        System.out.println("PASS: no settings, live route, empty sections, oversized response, late callback");
+        System.out.println("PASS: no settings, live route, six HA tiles, Mercator alignment, empty sections, oversized response, late callback");
     }
 }

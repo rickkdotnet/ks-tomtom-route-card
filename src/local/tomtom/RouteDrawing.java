@@ -9,24 +9,50 @@ import java.util.Map;
 
 final class RouteDrawing {
     private static final String BLUE = "#60A5FA", ORANGE = "#FB923C", RED = "#F87171";
-    private final double lon0, midX, midY, lonScale, scale;
+    static final int TILE = 90, COLS = 3, ROWS = 2;
+    final int zoom, left, top;
+    private final double anchor;
 
-    private RouteDrawing(List<double[]> route) {
-        double minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-        lon0 = route.get(0)[1];
+    RouteDrawing(List<double[]> route) {
+        anchor = (route.get(0)[1] + 180) / 360;
+        double minX = Double.POSITIVE_INFINITY, minY = minX;
+        double maxX = Double.NEGATIVE_INFINITY, maxY = maxX;
         for (double[] p : route) {
-            minLat = Math.min(minLat, p[0]); maxLat = Math.max(maxLat, p[0]);
-            double x = lonDelta(p[1]);
-            minLon = Math.min(minLon, x); maxLon = Math.max(maxLon, x);
+            double x = worldX(p[1]), y = worldY(p[0]);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
-        midY = (minLat + maxLat) / 2;
-        midX = (minLon + maxLon) / 2;
-        lonScale = Math.cos(Math.toRadians(midY));
-        scale = Math.min(288 / Math.max(1e-8, (maxLon - minLon) * lonScale),
-                         128 / Math.max(1e-8, maxLat - minLat));
+        int z = 17, x, y;
+        while (true) {
+            int n = 1 << z;
+            x = (int)Math.round((minX + maxX) * n / 2 - COLS / 2.0);
+            y = Math.max(0, Math.min(Math.max(0, n - ROWS), (int)Math.round((minY + maxY) * n / 2 - ROWS / 2.0)));
+            double pad = 0.1;
+            if (z == 1 || (minX*n >= x+pad && maxX*n <= x+COLS-pad
+                    && minY*n >= y+pad && maxY*n <= y+ROWS-pad)) break;
+            z--;
+        }
+        zoom = z; left = x; top = y;
     }
 
-    private double lonDelta(double lon) { return (lon - lon0 + 540) % 360 - 180; }
+    private double worldX(double lon) {
+        double x = (lon + 180) / 360;
+        return x - Math.round(x - anchor);
+    }
+
+    private static double worldY(double lat) {
+        double rad = Math.toRadians(Math.max(-85.05112878, Math.min(85.05112878, lat)));
+        return Math.max(0, Math.min(1, (1 - Math.log(Math.tan(Math.PI / 4 + rad / 2)) / Math.PI) / 2));
+    }
+
+    List<String> tiles() {
+        List<String> paths = new ArrayList<>();
+        int n = 1 << zoom;
+        for (int j = 0; j < ROWS; j++) for (int i = 0; i < COLS; i++) {
+            paths.add("/api/map_tiles/raster/" + zoom + "/" + Math.floorMod(left + i, n) + "/" + (top + j) + ".png");
+        }
+        return paths;
+    }
 
     static List<double[]> points(Object raw) {
         List<double[]> result = new ArrayList<>();
@@ -41,11 +67,10 @@ final class RouteDrawing {
         return result;
     }
 
-    static List<Map<String,Object>> make(List<double[]> route, List<?> sections) {
+    List<Map<String,Object>> make(List<double[]> route, List<?> sections) {
         if (route.size() < 2) return Collections.emptyList();
-        RouteDrawing view = new RouteDrawing(route);
         List<Map<String,Object>> ops = new ArrayList<>();
-        ops.add(view.poly(route, BLUE, 5, 600));
+        ops.add(poly(route, BLUE, 5, 600));
         List<Map<String,Object>> severe = new ArrayList<>();
         int budget = 600;
         for (Object item : sections) {
@@ -57,7 +82,7 @@ final class RouteDrawing {
             budget -= limit;
             Object magnitude = section.get("magnitude");
             boolean major = magnitude instanceof Number && ((Number) magnitude).intValue() >= 3;
-            (major ? severe : ops).add(view.poly(piece, major ? RED : ORANGE, 4, limit));
+            (major ? severe : ops).add(poly(piece, major ? RED : ORANGE, 4, limit));
         }
         ops.addAll(severe);
         return ops;
@@ -68,8 +93,8 @@ final class RouteDrawing {
         List<Integer> xy = new ArrayList<>(size * 2);
         for (int i = 0; i < size; i++) {
             double[] p = line.get(i * (line.size() - 1) / (size - 1));
-            xy.add((int)Math.round(160 + (lonDelta(p[1]) - midX) * lonScale * scale));
-            xy.add((int)Math.round(80 - (p[0] - midY) * scale));
+            xy.add((int)Math.round((worldX(p[1]) * (1 << zoom) - left) * TILE));
+            xy.add((int)Math.round((worldY(p[0]) * (1 << zoom) - top) * TILE));
         }
         Map<String,Object> op = new HashMap<>();
         op.put("type", "poly"); op.put("points", xy); op.put("stroke", stroke);

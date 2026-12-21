@@ -8,14 +8,92 @@
       "weight": "bold"
     },
     {
-      "type": "vector",
-      "flex": 1,
-      "view_box": [
-        320,
-        160
-      ],
-      "fit": "contain",
-      "ops": "=data.probe.ops"
+      "type": "stack",
+      "width": 270,
+      "height": 180,
+      "children": [
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[0]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 0,
+            "top": 0
+          }
+        },
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[1]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 90,
+            "top": 0
+          }
+        },
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[2]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 180,
+            "top": 0
+          }
+        },
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[3]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 0,
+            "top": 90
+          }
+        },
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[4]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 90,
+            "top": 90
+          }
+        },
+        {
+          "type": "image",
+          "src": "=data.probe.tiles[5]",
+          "width": 90,
+          "height": 90,
+          "fit": "fill",
+          "position": {
+            "left": 180,
+            "top": 90
+          }
+        },
+        {
+          "type": "vector",
+          "width": 270,
+          "height": 180,
+          "view_box": [
+            270,
+            180
+          ],
+          "fit": "fill",
+          "ops": "=data.probe.ops",
+          "position": {
+            "left": 0,
+            "top": 0
+          }
+        }
+      ]
     },
     {
       "type": "text",
@@ -26,6 +104,11 @@
       "type": "text",
       "text": "=data.probe.summary ?? 'Stel het TomTom config entry ID in.'",
       "max_lines": 2
+    },
+    {
+      "type": "text",
+      "text": "© OpenStreetMap contributors",
+      "size": 10
     }
   ]
 }

@@ -57,7 +57,8 @@ public final class RouteProbe implements KioskPlugin {
         Map<?, ?> live = map(route.get("live"));
         Object raw = live.get("sections");
         List<?> sections = raw instanceof List ? (List<?>) raw : Collections.emptyList();
-        List<Map<String,Object>> ops = RouteDrawing.make(points, sections);
+        RouteDrawing drawing = new RouteDrawing(points);
+        List<Map<String,Object>> ops = drawing.make(points, sections);
         int shown = ops.size() - 1;
         String summary = shown == 0 ? "Geen verkeerssegmenten om te tekenen" : shown + (shown == 1 ? " verkeerssegment" : " verkeerssegmenten");
         Object delay = live.get("delay");
@@ -66,7 +67,7 @@ public final class RouteProbe implements KioskPlugin {
             long seconds = ((Number) delay).longValue();
             detail = String.format(java.util.Locale.ROOT, "Vertraging +%d:%02d", seconds / 60, seconds % 60);
         }
-        publish(summary, detail, ops);
+        publish(summary, detail, ops, drawing.tiles());
     }
 
     private static String readEntry(Map<String,Object> settings) {
@@ -77,14 +78,15 @@ public final class RouteProbe implements KioskPlugin {
     private static Map<?, ?> map(Object o) { return o instanceof Map ? (Map<?, ?>) o : Collections.emptyMap(); }
 
     private void publish(String summary, String detail) {
-        publish(summary, detail, Collections.emptyList());
+        publish(summary, detail, Collections.emptyList(), Collections.emptyList());
     }
 
-    private void publish(String summary, String detail, List<Map<String,Object>> ops) {
+    private void publish(String summary, String detail, List<Map<String,Object>> ops, List<String> tiles) {
         Map<String, Object> data = new HashMap<>();
         data.put("summary", summary);
         data.put("detail", detail);
         data.put("ops", ops);
+        data.put("tiles", tiles);
         host.publishCardData("probe", data);
     }
 }
