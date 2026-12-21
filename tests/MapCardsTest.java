@@ -8,7 +8,7 @@ public class MapCardsTest {
     static final String S_OUT = "sensor.outbound_travel_time", S_BACK = "sensor.return_travel_time";
     static final Map<String,PluginHost.CommandCallback> pending = new HashMap<>();
     static final Set<String> subscriptions = new HashSet<>();
-    static List<Map<String,Object>> cards = List.of(Map.of("route_sensor", S_OUT), Map.of("route_sensor", S_BACK, "entities", List.of(Map.of("entity", "person.demo"))));
+    static List<Map<String,Object>> cards = List.of(Map.of("route_sensor", S_OUT), Map.of("route_sensor", S_BACK, "entities", List.of(Map.of("entity", "person.demo", "color", "#FF3300", "shape", "dot"), Map.of("entity", "person.home"), Map.of("entity", "person.away"))));
     static int calls;
     static String choiceKey;
     static Map<?,?> published;
@@ -46,12 +46,16 @@ public class MapCardsTest {
         probe.start(host, Map.of("entry", OUT));
         assert calls == 0;
         assert subscriptions.contains("ha.entity.person.demo");
+        assert subscriptions.contains("ha.entity.zone.home");
         String result = "TOMTOM_ROUTES\n" + OUT + "\tOffice\t" + S_OUT + "\n" + BACK + "\tHome\t" + S_BACK;
         probe.onEvent("ks.ha.subscription." + choiceKey, Map.of("type", "event", "event", Map.of("result", result)));
         assert choices.equals(List.of("Office", "Home"));
         assert map(published.get("selections")).equals(Map.of(S_OUT, OUT, S_BACK, BACK));
         assert calls == 2; // Warm both configured routes even before the cards are shown.
         probe.onEvent("ks.ha.entity.person.demo", Map.of("status", "available", "attributes", Map.of("latitude", 51.0, "longitude", 4.0, "friendly_name", "Demo")));
+        probe.onEvent("ks.ha.entity.person.home", Map.of("status", "available", "state", "home", "attributes", Map.of("friendly_name", "Thuispersoon")));
+        probe.onEvent("ks.ha.entity.person.away", Map.of("status", "available", "state", "not_home", "attributes", Map.of()));
+        probe.onEvent("ks.ha.entity.zone.home", Map.of("status", "available", "attributes", Map.of("latitude", 51.05, "longitude", 4.05)));
         pending.get(BACK).onResult(true, fixture(51, 4), null);
         pending.get(OUT).onResult(true, fixture(52, 5), null);
         assert !route(BACK).get("tiles").equals(route(OUT).get("tiles"));
@@ -60,6 +64,9 @@ public class MapCardsTest {
         List<?> ops = (List<?>)route(BACK).get("ops");
         List<?> xy = (List<?>)map(ops.get(0)).get("points");
         assert marker.get("name").equals("Demo");
+        assert marker.get("person").equals(true);
+        assert map(map(route(BACK).get("markers")).get("person.home")).get("name").equals("Thuispersoon (thuis)");
+        assert !map(route(BACK).get("markers")).containsKey("person.away");
         assert Math.round((double)marker.get("x")) == (int)xy.get(0);
         assert Math.round((double)marker.get("y")) == (int)xy.get(1);
         assert map(ops.get(1)).get("stroke").equals("#F87171");

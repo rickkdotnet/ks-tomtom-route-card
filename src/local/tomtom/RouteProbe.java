@@ -75,7 +75,7 @@ public final class RouteProbe implements KioskPlugin {
         else if (event.startsWith("ks.ha.entity.")) {
             String id = event.substring("ks.ha.entity.".length());
             if (!watched.contains(id)) return;
-            if ("available".equals(payload.get("status"))) entities.put(id, map(payload.get("attributes")));
+            if ("available".equals(payload.get("status"))) entities.put(id, new HashMap<>(payload));
             else entities.remove(id);
             queueMarkers();
         } else if (event.equals("settings.choices") && "entry".equals(payload.get("key"))) {
@@ -165,9 +165,10 @@ public final class RouteProbe implements KioskPlugin {
                     else defaultSelected = true;
                     for (Object row : list(map(card).get("entities"))) {
                         Object id = map(row).get("entity");
-                        if (id instanceof String && ((String)id).matches("(person|device_tracker|zone)\\.[a-z0-9_]{1,230}") && ((String)id).length() <= 64 && selected.size() < 16) selected.add((String)id);
+                        if (id instanceof String && ((String)id).matches("(person|device_tracker|zone)\\.[a-z0-9_]{1,230}") && ((String)id).length() <= 64 && selected.size() < 15) selected.add((String)id);
                     }
                 }
+                for (String id : new LinkedHashSet<>(selected)) if (id.startsWith("person.")) { selected.add("zone.home"); break; }
                 Set<String> old = new LinkedHashSet<>(watched);
                 watched.clear(); watched.addAll(selected);
                 for (String id : old) if (!watched.contains(id)) {
@@ -259,12 +260,23 @@ public final class RouteProbe implements KioskPlugin {
             RouteState state = route.getValue();
             Map<String,Object> markers = new HashMap<>();
             if (state.drawing != null) for (Map.Entry<String,Map<?,?>> e : entities.entrySet()) {
-                Map<?,?> attrs = e.getValue();
+                Map<?,?> snapshot = e.getValue();
+                Map<?,?> attrs = map(snapshot.get("attributes"));
                 Object lat = attrs.get("latitude"), lon = attrs.get("longitude"), rawName = attrs.get("friendly_name");
+                boolean person = e.getKey().startsWith("person.");
+                boolean atHome = person && "home".equals(snapshot.get("state")) && (!(lat instanceof Number) || !(lon instanceof Number));
+                if (atHome) {
+                    Map<?,?> home = map(map(entities.get("zone.home")).get("attributes"));
+                    lat = home.get("latitude"); lon = home.get("longitude");
+                }
                 if (!(lat instanceof Number) || !(lon instanceof Number)) continue;
                 String name = rawName instanceof String ? (String)rawName : e.getKey();
                 Map<String,Object> marker = state.drawing.marker(((Number)lat).doubleValue(), ((Number)lon).doubleValue(), name.substring(0, Math.min(40, name.length())));
-                if (marker != null) markers.put(e.getKey(), marker);
+                if (marker != null) {
+                    marker.put("person", person);
+                    if (atHome) marker.put("name", marker.get("name") + " (thuis)");
+                    markers.put(e.getKey(), marker);
+                }
             }
             Map<String,Object> layer = new HashMap<>(state.content);
             layer.put("markers", markers);

@@ -133,10 +133,10 @@
                         "cx": "=route_layer.markers[row.entity].x",
                         "cy": "=route_layer.markers[row.entity].y",
                         "r": 5,
-                        "fill": "#0F766E",
+                        "fill": "=len(row.color ?? '') > 0 ? row.color : (route_layer.markers[row.entity].person ? '#7C3AED' : '#0F766E')",
                         "stroke": "#FFFFFF",
                         "width": 2,
-                        "visible": "=config.marker_style == 'dot'"
+                        "visible": "=(row.shape == 'pin' || row.shape == 'dot' ? row.shape : (route_layer.markers[row.entity].person ? 'dot' : config.marker_style)) == 'dot'"
                       },
                       {
                         "type": "icon",
@@ -144,8 +144,8 @@
                         "cy": "=route_layer.markers[row.entity].y - 7",
                         "size": 16,
                         "icon": "mdi:map-marker",
-                        "fill": "#0F766E",
-                        "visible": "=config.marker_style == 'pin'"
+                        "fill": "=len(row.color ?? '') > 0 ? row.color : (route_layer.markers[row.entity].person ? '#7C3AED' : '#0F766E')",
+                        "visible": "=(row.shape == 'pin' || row.shape == 'dot' ? row.shape : (route_layer.markers[row.entity].person ? 'dot' : config.marker_style)) == 'pin'"
                       },
                       {
                         "type": "text",

@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -67,12 +67,44 @@
           },
           {
             "key": "entities",
-            "type": "entities",
+            "type": "list",
             "name": "Entiteiten",
-            "domains": [
-              "person",
-              "device_tracker",
-              "zone"
+            "addTitle": "Entiteit toevoegen",
+            "maxItems": 15,
+            "row": {
+              "title": "entity",
+              "subtitle": [
+                "color"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entiteit",
+                "required": true,
+                "domains": [
+                  "person",
+                  "device_tracker",
+                  "zone"
+                ]
+              },
+              {
+                "key": "color",
+                "type": "color",
+                "title": "Kleur"
+              },
+              {
+                "key": "shape",
+                "type": "select",
+                "title": "Markering",
+                "default": "auto",
+                "options": [
+                  "auto",
+                  "pin",
+                  "dot"
+                ]
+              }
             ]
           },
           {
