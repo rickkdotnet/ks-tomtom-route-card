@@ -88,6 +88,15 @@ final class RouteDrawing {
         return ops;
     }
 
+    Map<String,Object> marker(double lat, double lon, String name) {
+        double x = (worldX(lon) * (1 << zoom) - left) * TILE;
+        double y = (worldY(lat) * (1 << zoom) - top) * TILE;
+        if (!Double.isFinite(x) || !Double.isFinite(y) || x < 0 || x >= COLS*TILE || y < 0 || y >= ROWS*TILE) return null;
+        Map<String,Object> marker = new HashMap<>();
+        marker.put("x", x); marker.put("y", y); marker.put("name", name);
+        return marker;
+    }
+
     private Map<String,Object> poly(List<double[]> line, String stroke, int width, int limit) {
         int size = Math.min(limit, line.size());
         List<Integer> xy = new ArrayList<>(size * 2);

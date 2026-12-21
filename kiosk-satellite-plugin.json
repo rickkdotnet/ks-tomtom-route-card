@@ -3,23 +3,35 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.12.3",
+  "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
   "description": "Shows TomTom traffic on the same Home Assistant map tiles as the native Map card.",
   "author": "Max",
   "license": "Apache-2.0",
   "capabilities": [
     "ha",
-    "dashboard.card"
+    "dashboard.card",
+    "host.read"
   ],
   "settings": [
     {
       "key": "entry",
-      "title": "TomTom config entry ID",
+      "title": "TomTom-route",
       "type": "string",
-      "default": ""
+      "default": "",
+      "choices": "plugin",
+      "emptyText": "Ververs de lijst om routes uit Home Assistant op te halen."
+    },
+    {
+      "key": "refreshMinutes",
+      "title": "Verversinterval (minuten)",
+      "type": "number",
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "default": 2
     }
   ],
   "commands": [
@@ -37,7 +49,53 @@
         "size": {
           "columns": 12,
           "rows": 7
-        }
+        },
+        "settings": [
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Titel",
+            "default": "TomTom Routepreview"
+          },
+          {
+            "key": "entities",
+            "type": "entities",
+            "name": "Entiteiten",
+            "domains": [
+              "person",
+              "device_tracker",
+              "zone"
+            ]
+          },
+          {
+            "key": "marker_style",
+            "type": "select",
+            "name": "Markeringen",
+            "options": [
+              {
+                "value": "pin",
+                "label": "Pin"
+              },
+              {
+                "value": "dot",
+                "label": "Punt"
+              }
+            ],
+            "default": "pin"
+          },
+          {
+            "key": "show_name",
+            "type": "switch",
+            "name": "Namen tonen",
+            "default": true
+          },
+          {
+            "key": "show_delay",
+            "type": "switch",
+            "name": "Vertraging tonen",
+            "default": true
+          }
+        ]
       }
     ]
   }

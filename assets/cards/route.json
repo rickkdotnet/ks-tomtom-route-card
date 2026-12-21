@@ -4,8 +4,9 @@
   "children": [
     {
       "type": "text",
-      "text": "TomTom Routepreview",
-      "weight": "bold"
+      "text": "=config.title",
+      "weight": "bold",
+      "visible": "=len(config.title ?? '') > 0"
     },
     {
       "type": "stack",
@@ -92,13 +93,72 @@
             "left": 0,
             "top": 0
           }
+        },
+        {
+          "type": "vector",
+          "width": 270,
+          "height": 180,
+          "view_box": [
+            270,
+            180
+          ],
+          "fit": "fill",
+          "position": {
+            "left": 0,
+            "top": 0
+          },
+          "ops": [
+            {
+              "type": "repeat",
+              "items": "=config.entities",
+              "as": "row",
+              "ops": [
+                {
+                  "type": "group",
+                  "visible": "=data.probe.markers[row.entity] != null",
+                  "ops": [
+                    {
+                      "type": "circle",
+                      "cx": "=data.probe.markers[row.entity].x",
+                      "cy": "=data.probe.markers[row.entity].y",
+                      "r": 5,
+                      "fill": "#0F766E",
+                      "stroke": "#FFFFFF",
+                      "width": 2,
+                      "visible": "=config.marker_style == 'dot'"
+                    },
+                    {
+                      "type": "icon",
+                      "cx": "=data.probe.markers[row.entity].x",
+                      "cy": "=data.probe.markers[row.entity].y - 7",
+                      "size": 16,
+                      "icon": "mdi:map-marker",
+                      "fill": "#0F766E",
+                      "visible": "=config.marker_style == 'pin'"
+                    },
+                    {
+                      "type": "text",
+                      "x": "=data.probe.markers[row.entity].x",
+                      "y": "=data.probe.markers[row.entity].y + 5",
+                      "text": "=data.probe.markers[row.entity].name",
+                      "size": 10,
+                      "align": "center",
+                      "fill": "#111827",
+                      "visible": "=config.show_name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
       "type": "text",
       "text": "=data.probe.detail ?? ''",
-      "weight": "bold"
+      "weight": "bold",
+      "visible": "=config.show_delay"
     },
     {
       "type": "text",
