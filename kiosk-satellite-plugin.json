@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -64,12 +64,6 @@
             ]
           },
           {
-            "key": "title",
-            "type": "text",
-            "name": "Titel",
-            "default": ""
-          },
-          {
             "key": "entities",
             "type": "list",
             "name": "Entiteiten",
@@ -112,6 +106,73 @@
             ]
           },
           {
+            "key": "title",
+            "type": "text",
+            "name": "Titel",
+            "default": ""
+          },
+          {
+            "key": "show_title",
+            "type": "switch",
+            "name": "Titel tonen",
+            "default": true
+          },
+          {
+            "key": "show_eta",
+            "type": "switch",
+            "name": "ETA tonen",
+            "default": false
+          },
+          {
+            "key": "eta_clock",
+            "type": "select",
+            "name": "ETA-klok",
+            "options": [
+              {
+                "value": "24h",
+                "label": "24 uur"
+              },
+              {
+                "value": "system",
+                "label": "Systeeminstelling"
+              }
+            ],
+            "default": "24h"
+          },
+          {
+            "key": "show_travel",
+            "type": "switch",
+            "name": "Reistijd tonen",
+            "default": false
+          },
+          {
+            "key": "show_delay",
+            "type": "switch",
+            "name": "Verkeersvertraging tonen",
+            "default": false
+          },
+          {
+            "key": "show_updated",
+            "type": "switch",
+            "name": "Laatste TomTom-update tonen",
+            "default": false
+          },
+          {
+            "key": "show_refresh",
+            "type": "switch",
+            "name": "Verversknop tonen",
+            "default": false
+          },
+          {
+            "key": "map_inset",
+            "type": "number",
+            "name": "Kaartrand (dp)",
+            "min": 0,
+            "max": 24,
+            "step": 2,
+            "default": 10
+          },
+          {
             "key": "marker_style",
             "type": "select",
             "name": "Markeringen",
@@ -134,49 +195,22 @@
             "default": true
           },
           {
-            "key": "map_inset",
+            "key": "title_size",
             "type": "number",
-            "name": "Kaartrand (dp)",
-            "min": 0,
-            "max": 24,
-            "step": 2,
-            "default": 0
+            "name": "Lettergrootte titel",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 20
           },
           {
-            "key": "show_title",
-            "type": "switch",
-            "name": "Titel tonen",
-            "default": true
-          },
-          {
-            "key": "show_travel",
-            "type": "switch",
-            "name": "Reistijd tonen",
-            "default": false
-          },
-          {
-            "key": "show_delay",
-            "type": "switch",
-            "name": "Verkeersvertraging tonen",
-            "default": false
-          },
-          {
-            "key": "status_colors",
-            "type": "switch",
-            "name": "Kleur per verkeersstatus",
-            "default": false
-          },
-          {
-            "key": "show_updated",
-            "type": "switch",
-            "name": "Laatste TomTom-update tonen",
-            "default": false
-          },
-          {
-            "key": "show_refresh",
-            "type": "switch",
-            "name": "Verversknop tonen",
-            "default": false
+            "key": "eta_size",
+            "type": "number",
+            "name": "Lettergrootte ETA",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 22
           },
           {
             "key": "travel_size",
@@ -195,6 +229,12 @@
             "max": 48,
             "step": 1,
             "default": 14
+          },
+          {
+            "key": "status_colors",
+            "type": "switch",
+            "name": "Kleur per verkeersstatus",
+            "default": false
           },
           {
             "key": "warning_delay",
@@ -231,30 +271,6 @@
             "type": "color",
             "name": "Kleur zwaar vertraagd",
             "default": "#DC2626"
-          },
-          {
-            "key": "show_eta",
-            "type": "switch",
-            "name": "ETA tonen",
-            "default": false
-          },
-          {
-            "key": "eta_size",
-            "type": "number",
-            "name": "Lettergrootte ETA",
-            "min": 8,
-            "max": 48,
-            "step": 1,
-            "default": 22
-          },
-          {
-            "key": "title_size",
-            "type": "number",
-            "name": "Lettergrootte titel",
-            "min": 8,
-            "max": 48,
-            "step": 1,
-            "default": 20
           }
         ]
       }

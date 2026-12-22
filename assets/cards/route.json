@@ -1,6 +1,6 @@
 {
   "type": "box",
-  "padding": "=config.map_inset ?? 0",
+  "padding": "=config.map_inset ?? 10",
   "let": {
     "route_id": "=len(config.route_sensor ?? '') > 0 ? data.probe.selections[config.route_sensor] : data.probe.default_id",
     "route_layer": "=data.probe.routes[route_id]",
@@ -221,7 +221,7 @@
         "children": [
           {
             "type": "text",
-            "text": "='ETA ' + time(now.ms + route_layer.travel_seconds * 1000)",
+            "text": "='ETA ' + (config.eta_clock == 'system' ? time(now.ms + route_layer.travel_seconds * 1000) : date(now.ms + route_layer.travel_seconds * 1000, 'HH:mm'))",
             "size": "=config.eta_size",
             "weight": "bold",
             "max_lines": 1,
