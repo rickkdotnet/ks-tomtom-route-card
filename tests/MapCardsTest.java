@@ -72,7 +72,8 @@ public class MapCardsTest {
         List<?> xy = (List<?>)map(ops.get(0)).get("points");
         assert marker.get("name").equals("Demo");
         assert marker.get("person").equals(true);
-        assert map(map(route(BACK).get("markers")).get("person.home")).get("name").equals("Thuispersoon (thuis)");
+        assert map(map(route(BACK).get("markers")).get("person.home")).get("name").equals("Thuispersoon");
+        assert map(map(route(BACK).get("markers")).get("person.home")).get("at_home").equals(true);
         assert !map(route(BACK).get("markers")).containsKey("person.away");
         assert Math.round((double)marker.get("x")) == (int)xy.get(0);
         assert Math.round((double)marker.get("y")) == (int)xy.get(1);
@@ -94,7 +95,7 @@ public class MapCardsTest {
         assert calls == 4; // No duplicate reads in flight.
         pending.get(BACK).onResult(false, null, "timeout");
         assert route(BACK).get("tiles").equals(tiles);
-        assert route(BACK).get("notice").equals("Laatst bekende route");
+        assert route(BACK).get("notice").equals("stale");
         assert route(BACK).get("title").equals("Home");
         assert route(BACK).get("travel").equals(41L);
         assert route(BACK).get("travel_seconds").equals(2460L);

@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -18,15 +18,15 @@
   "settings": [
     {
       "key": "entry",
-      "title": "Standaardroute (optioneel)",
+      "title": "Default route (optional)",
       "type": "string",
       "default": "",
       "choices": "plugin",
-      "emptyText": "Ververs de lijst om routes uit Home Assistant op te halen."
+      "emptyText": "Refresh the list to find routes in Home Assistant."
     },
     {
       "key": "refreshMinutes",
-      "title": "Verversinterval (minuten)",
+      "title": "Refresh interval (minutes)",
       "type": "number",
       "min": 1,
       "max": 15,
@@ -37,11 +37,11 @@
   "commands": [
     {
       "id": "probe",
-      "title": "Test TomTom-route"
+      "title": "Reload TomTom route"
     },
     {
       "id": "refresh",
-      "title": "Ververs gekozen TomTom-route"
+      "title": "Refresh selected TomTom route"
     }
   ],
   "dashboard": {
@@ -58,16 +58,32 @@
           {
             "key": "route_sensor",
             "type": "entity",
-            "name": "Route (TomTom-reistijdensensor)",
+            "name": "Route (TomTom travel time sensor)",
             "domains": [
               "sensor"
             ]
           },
           {
+            "key": "card_language",
+            "type": "select",
+            "name": "Card language",
+            "options": [
+              {
+                "value": "en",
+                "label": "English"
+              },
+              {
+                "value": "nl",
+                "label": "Dutch"
+              }
+            ],
+            "default": "en"
+          },
+          {
             "key": "entities",
             "type": "list",
-            "name": "Entiteiten",
-            "addTitle": "Entiteit toevoegen",
+            "name": "Entities",
+            "addTitle": "Add entity",
             "maxItems": 15,
             "row": {
               "title": "entity",
@@ -79,7 +95,7 @@
               {
                 "key": "entity",
                 "type": "entity",
-                "title": "Entiteit",
+                "title": "Entity",
                 "required": true,
                 "domains": [
                   "person",
@@ -90,12 +106,12 @@
               {
                 "key": "color",
                 "type": "color",
-                "title": "Kleur"
+                "title": "Color"
               },
               {
                 "key": "shape",
                 "type": "select",
-                "title": "Markering",
+                "title": "Marker",
                 "default": "auto",
                 "options": [
                   "auto",
@@ -108,33 +124,33 @@
           {
             "key": "title",
             "type": "text",
-            "name": "Titel",
+            "name": "Title",
             "default": ""
           },
           {
             "key": "show_title",
             "type": "switch",
-            "name": "Titel tonen",
+            "name": "Show title",
             "default": true
           },
           {
             "key": "show_eta",
             "type": "switch",
-            "name": "ETA tonen",
+            "name": "Show ETA",
             "default": false
           },
           {
             "key": "eta_clock",
             "type": "select",
-            "name": "ETA-klok",
+            "name": "ETA clock",
             "options": [
               {
                 "value": "24h",
-                "label": "24 uur"
+                "label": "24 hours"
               },
               {
                 "value": "system",
-                "label": "Systeeminstelling"
+                "label": "System setting"
               }
             ],
             "default": "24h"
@@ -142,31 +158,31 @@
           {
             "key": "show_travel",
             "type": "switch",
-            "name": "Reistijd tonen",
+            "name": "Show travel time",
             "default": false
           },
           {
             "key": "show_delay",
             "type": "switch",
-            "name": "Verkeersvertraging tonen",
+            "name": "Show traffic delay",
             "default": false
           },
           {
             "key": "show_updated",
             "type": "switch",
-            "name": "Laatste TomTom-update tonen",
+            "name": "Show last TomTom update",
             "default": false
           },
           {
             "key": "show_refresh",
             "type": "switch",
-            "name": "Verversknop tonen",
+            "name": "Show refresh button",
             "default": false
           },
           {
             "key": "map_inset",
             "type": "number",
-            "name": "Kaartrand (dp)",
+            "name": "Map inset (dp)",
             "min": 0,
             "max": 24,
             "step": 2,
@@ -175,7 +191,7 @@
           {
             "key": "marker_style",
             "type": "select",
-            "name": "Markeringen",
+            "name": "Markers",
             "options": [
               {
                 "value": "pin",
@@ -183,7 +199,7 @@
               },
               {
                 "value": "dot",
-                "label": "Punt"
+                "label": "Dot"
               }
             ],
             "default": "pin"
@@ -191,13 +207,13 @@
           {
             "key": "show_name",
             "type": "switch",
-            "name": "Namen tonen",
+            "name": "Show names",
             "default": true
           },
           {
             "key": "title_size",
             "type": "number",
-            "name": "Lettergrootte titel",
+            "name": "Title font size",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -206,7 +222,7 @@
           {
             "key": "eta_size",
             "type": "number",
-            "name": "Lettergrootte ETA",
+            "name": "ETA font size",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -215,7 +231,7 @@
           {
             "key": "travel_size",
             "type": "number",
-            "name": "Lettergrootte reistijd",
+            "name": "Travel time font size",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -224,7 +240,7 @@
           {
             "key": "delay_size",
             "type": "number",
-            "name": "Lettergrootte vertraging",
+            "name": "Delay font size",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -233,13 +249,13 @@
           {
             "key": "status_colors",
             "type": "switch",
-            "name": "Kleur per verkeersstatus",
+            "name": "Color by traffic status",
             "default": false
           },
           {
             "key": "warning_delay",
             "type": "number",
-            "name": "Oranje vanaf (min)",
+            "name": "Amber from (min)",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -248,7 +264,7 @@
           {
             "key": "critical_delay",
             "type": "number",
-            "name": "Rood vanaf (min)",
+            "name": "Red from (min)",
             "min": 8,
             "max": 48,
             "step": 1,
@@ -257,19 +273,19 @@
           {
             "key": "ok_color",
             "type": "color",
-            "name": "Kleur normaal",
+            "name": "Normal color",
             "default": "#16A34A"
           },
           {
             "key": "warning_color",
             "type": "color",
-            "name": "Kleur vertraagd",
+            "name": "Delay color",
             "default": "#EA580C"
           },
           {
             "key": "critical_color",
             "type": "color",
-            "name": "Kleur zwaar vertraagd",
+            "name": "Severe delay color",
             "default": "#DC2626"
           }
         ]

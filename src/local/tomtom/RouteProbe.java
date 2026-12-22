@@ -92,13 +92,13 @@ public final class RouteProbe implements KioskPlugin {
         } else if (event.equals("ks.ha.subscription." + choiceKey) && "event".equals(payload.get("type"))) {
             Map<?,?> render = map(payload.get("event"));
             Map<String,String> choices = RouteChoices.parse(render.get("result"));
-            if (render.containsKey("error")) finishChoices("error", "Home Assistant kon de TomTom-routes niet opzoeken.");
+            if (render.containsKey("error")) finishChoices("error", "Home Assistant could not discover TomTom routes.");
             else {
                 titles = choices;
                 sensors = RouteChoices.sensors(render.get("result"));
                 reconcileRoutes();
                 host.setSettingChoices("entry", choices.keySet().toArray(new String[0]), choices.values().toArray(new String[0]));
-                finishChoices("success", choices.size() + " TomTom-routes gevonden.");
+                finishChoices("success", choices.size() + " TomTom routes found.");
             }
         } else if (event.equals("settings.cancel") && choiceRun != null && choiceRun.equals(payload.get("run"))) {
             finishChoices(null, "");
@@ -142,14 +142,14 @@ public final class RouteProbe implements KioskPlugin {
         choiceKey = "routes." + (++choicesRevision);
         choiceRun = run;
         String key = choiceKey;
-        if (run != null) host.setupResult(run, "running", "TomTom-routes ophalen…");
+        if (run != null) host.setupResult(run, "running", "Discovering TomTom routes…");
         Map<String,Object> message = new HashMap<>();
         message.put("type", "render_template");
         message.put("template", RouteChoices.TEMPLATE);
         message.put("report_errors", true);
         host.haSubscribe(key, message, (ok, data, error) -> {
             synchronized (this) {
-                if (host != null && key.equals(choiceKey) && !ok) finishChoices("error", "Routekeuze ophalen mislukt.");
+                if (host != null && key.equals(choiceKey) && !ok) finishChoices("error", "Could not load route choices.");
             }
         });
     }
@@ -243,7 +243,7 @@ public final class RouteProbe implements KioskPlugin {
                 if (ok) readAfterRefresh(id, state);
                 else {
                     state.refreshing = false;
-                    state.content.put("notice", "TomTom verversen mislukt");
+                    state.content.put("notice", "refresh_failed");
                 }
                 publishCurrent();
             }
@@ -286,21 +286,21 @@ public final class RouteProbe implements KioskPlugin {
             }
             state.refreshing = false;
             if (!fresh) {
-                state.content.put("notice", "Nog geen nieuwe TomTom-route ontvangen");
+                state.content.put("notice", "not_updated");
                 publishCurrent();
                 return;
             }
         }
         Map<String,Object> content = new HashMap<>(state.content);
         if (!ok) {
-            content.put("notice", state.drawing == null ? "Route ophalen mislukt" : "Laatst bekende route");
+            content.put("notice", state.drawing == null ? "load_failed" : "stale");
         } else {
             Map<?, ?> route = map(data);
             List<double[]> points = RouteDrawing.points(route.get("points"));
             if (points.size() < 2) {
                 state.drawing = null;
                 content.clear();
-                content.put("notice", "Geen routegeometrie beschikbaar");
+                content.put("notice", "no_geometry");
             } else {
                 state.drawing = new RouteDrawing(points);
                 content.clear();
@@ -353,7 +353,7 @@ public final class RouteProbe implements KioskPlugin {
                 Map<String,Object> marker = state.drawing.marker(((Number)lat).doubleValue(), ((Number)lon).doubleValue(), name.substring(0, Math.min(40, name.length())));
                 if (marker != null) {
                     marker.put("person", person);
-                    if (atHome) marker.put("name", marker.get("name") + " (thuis)");
+                    if (atHome) marker.put("at_home", true);
                     markers.put(e.getKey(), marker);
                 }
             }

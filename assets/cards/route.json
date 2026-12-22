@@ -4,7 +4,13 @@
   "let": {
     "route_id": "=len(config.route_sensor ?? '') > 0 ? data.probe.selections[config.route_sensor] : data.probe.default_id",
     "route_layer": "=data.probe.routes[route_id]",
-    "status_color": "=config.status_colors && route_layer.delay != null ? (route_layer.delay >= max(config.warning_delay, config.critical_delay) ? config.critical_color : route_layer.delay >= config.warning_delay ? config.warning_color : config.ok_color) : null"
+    "status_color": "=config.status_colors && route_layer.delay != null ? (route_layer.delay >= max(config.warning_delay, config.critical_delay) ? config.critical_color : route_layer.delay >= config.warning_delay ? config.warning_color : config.ok_color) : null",
+    "dutch": "=config.card_language == 'nl'",
+    "age_min": "=max(0, 0 - (minutes_until(route_layer.updated) ?? 0))",
+    "age_hours": "=floor(age_min / 60)",
+    "age_days": "=floor(age_min / 1440)",
+    "age_text": "=age_min == 0 ? (dutch ? 'zojuist' : 'just now') : ((age_days > 0 ? age_days + (dutch ? (age_days == 1 ? ' dag' : ' dagen') : (age_days == 1 ? ' day' : ' days')) : age_hours > 0 ? age_hours + (dutch ? ' uur' : (age_hours == 1 ? ' hour' : ' hours')) : age_min + (dutch ? (age_min == 1 ? ' minuut' : ' minuten') : (age_min == 1 ? ' minute' : ' minutes'))) + (dutch ? ' geleden' : ' ago'))",
+    "notice_text": "=route_layer.notice == 'refresh_failed' ? (dutch ? 'TomTom verversen mislukt' : 'TomTom refresh failed') : route_layer.notice == 'not_updated' ? (dutch ? 'Nog geen nieuwe TomTom-route ontvangen' : 'No new TomTom route received') : route_layer.notice == 'load_failed' ? (dutch ? 'Route ophalen mislukt' : 'Could not load route') : route_layer.notice == 'stale' ? (dutch ? 'Laatst bekende route' : 'Last known route') : route_layer.notice == 'no_geometry' ? (dutch ? 'Geen routegeometrie beschikbaar' : 'No route geometry available') : null"
   },
   "child": {
     "type": "column",
@@ -156,7 +162,7 @@
                           "type": "text",
                           "x": "=route_layer.markers[row.entity].x",
                           "y": "=route_layer.markers[row.entity].y + 5",
-                          "text": "=route_layer.markers[row.entity].name",
+                          "text": "=route_layer.markers[row.entity].name + (route_layer.markers[row.entity].at_home ? (dutch ? ' (thuis)' : ' (home)') : '')",
                           "size": 10,
                           "align": "center",
                           "fill": "#111827",
@@ -170,7 +176,7 @@
             },
             {
               "type": "text",
-              "text": "=route_layer.notice ?? 'Geen kaartvoorbeeld. Kies een TomTom-reistijdensensor en sla de kaart op.'",
+              "text": "=notice_text ?? (dutch ? 'Geen kaartvoorbeeld. Kies een TomTom-reistijdensensor en sla de kaart op.' : 'No map preview. Select a TomTom travel time sensor and save the card.')",
               "max_lines": 3,
               "align": "center",
               "visible": "=route_layer.tiles == null"
@@ -204,7 +210,7 @@
               "visible": "=route_layer.tiles != null && route_layer.notice != null",
               "child": {
                 "type": "text",
-                "text": "=route_layer.notice",
+                "text": "=notice_text",
                 "color": "#111827",
                 "size": 10
               }
@@ -234,7 +240,7 @@
             "children": [
               {
                 "type": "text",
-                "text": "=route_layer.refreshing ? 'Verversen…' : (route_layer.updated != null ? ago(route_layer.updated) : 'Update onbekend')",
+                "text": "=route_layer.refreshing ? (dutch ? 'Verversen…' : 'Refreshing…') : (route_layer.updated != null ? age_text : (dutch ? 'Update onbekend' : 'Update time unknown'))",
                 "size": 12,
                 "visible": "=config.show_updated",
                 "align": "end",
@@ -273,7 +279,7 @@
           },
           {
             "type": "text",
-            "text": "='incl. +' + route_layer.delay + ' min traffic'",
+            "text": "='incl. +' + route_layer.delay + (dutch ? ' min vertraging' : ' min traffic')",
             "size": "=config.delay_size",
             "color": "=status_color",
             "visible": "=config.show_delay && route_layer.delay != null"
