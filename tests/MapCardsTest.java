@@ -9,7 +9,8 @@ public class MapCardsTest {
     static final Map<String,PluginHost.CommandCallback> pending = new HashMap<>();
     static final Set<String> subscriptions = new HashSet<>();
     static List<Map<String,Object>> cards = List.of(Map.of("route_sensor", S_OUT), Map.of("route_sensor", S_BACK, "entities", List.of(Map.of("entity", "person.demo", "color", "#FF3300", "shape", "dot"), Map.of("entity", "person.home"), Map.of("entity", "person.away"))));
-    static int calls;
+    static int calls, refreshes;
+    static PluginHost.CommandCallback serviceReply;
     static String choiceKey;
     static Map<?,?> published;
     static List<String> choices;
@@ -17,7 +18,7 @@ public class MapCardsTest {
     static Map<?,?> route(String id) { return map(map(published.get("routes")).get(id)); }
     static Map<String,Object> fixture(double lat, double lon) {
         List<?> points = List.of(List.of(lat, lon), List.of(lat+0.1, lon+0.1));
-        return Map.of("points", points, "live", Map.of("delay", 220, "sections", List.of(Map.of("points", points, "magnitude", 3))));
+        return Map.of("points", points, "duration", 2460, "live", Map.of("delay", 220, "at", "2026-12-21T08:03:00+01:00", "sections", List.of(Map.of("points", points, "magnitude", 3))));
     }
     public static void main(String[] args) {
         PluginHost host = (PluginHost)Proxy.newProxyInstance(PluginHost.class.getClassLoader(), new Class[]{PluginHost.class}, (p,m,a) -> {
@@ -29,6 +30,10 @@ public class MapCardsTest {
                 case "setSettingChoices": choices = Arrays.asList((String[])a[2]); break;
                 case "publishCardData": published = map(a[1]); break;
                 case "haCall":
+                    if ("call_service".equals(map(a[0]).get("type"))) {
+                        assert a[0].equals(Map.of("type", "call_service", "domain", "tomtom", "service", "refresh", "service_data", Map.of("config_entry_id", BACK)));
+                        serviceReply = (PluginHost.CommandCallback)a[1]; refreshes++; break;
+                    }
                     assert map(a[0]).get("type").equals("tomtom/route");
                     String id = (String)map(a[0]).get("config_entry_id");
                     pending.put(id, (PluginHost.CommandCallback)a[1]); calls++; break;
@@ -88,6 +93,19 @@ public class MapCardsTest {
         pending.get(BACK).onResult(false, null, "timeout");
         assert route(BACK).get("tiles").equals(tiles);
         assert route(BACK).get("notice").equals("Laatst bekende route");
+        assert route(BACK).get("title").equals("Home");
+        assert route(BACK).get("travel").equals(41L);
+        assert route(BACK).get("delay").equals(4L);
+        assert route(BACK).get("updated").equals("21-12 08:03");
+        probe.execute("refresh", Map.of("args", List.of("wrong")));
+        probe.execute("refresh", Map.of("args", List.of(BACK)));
+        probe.execute("refresh", Map.of("args", List.of(BACK)));
+        assert refreshes == 1 && route(BACK).get("refreshing").equals(true);
+        serviceReply.onResult(true, null, null);
+        assert calls == 5;
+        pending.get(BACK).onResult(true, fixture(51, 4), null);
+        assert !route(BACK).containsKey("notice");
+        assert route(BACK).get("refreshing").equals(false);
         cards = List.of(Map.of("route_sensor", S_BACK));
         probe.onEvent("ks.cards.settings", Map.of());
         assert route(OUT) == null;

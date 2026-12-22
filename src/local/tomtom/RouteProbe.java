@@ -19,13 +19,16 @@ public final class RouteProbe implements KioskPlugin {
     private String entry = "";
     private long visibilityRevision, settingsRevision, choicesRevision;
     private boolean shown;
+    private final long clockStart = System.nanoTime();
     private static final int MAX_ROUTES = 4;
     private static final class RouteState {
-        boolean loading;
+        boolean loading, refreshing;
+        long nextRefresh;
         RouteDrawing drawing;
         Map<String,Object> content = Collections.emptyMap();
     }
     private final Map<String,RouteState> routes = new java.util.LinkedHashMap<>();
+    private Map<String,String> titles = Collections.emptyMap();
     private Map<String,String> sensors = Collections.emptyMap();
     private Set<String> selectedSensors = Collections.emptySet();
     private boolean usesDefault;
@@ -66,6 +69,10 @@ public final class RouteProbe implements KioskPlugin {
 
     @Override public synchronized void execute(String command, Map<String, Object> arguments) {
         if ("probe".equals(command)) runProbe();
+        if ("refresh".equals(command)) {
+            List<?> args = list(arguments.get("args"));
+            if (args.size() == 1 && args.get(0) instanceof String) refresh((String)args.get(0));
+        }
     }
 
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
@@ -85,6 +92,7 @@ public final class RouteProbe implements KioskPlugin {
             Map<String,String> choices = RouteChoices.parse(render.get("result"));
             if (render.containsKey("error")) finishChoices("error", "Home Assistant kon de TomTom-routes niet opzoeken.");
             else {
+                titles = choices;
                 sensors = RouteChoices.sensors(render.get("result"));
                 reconcileRoutes();
                 host.setSettingChoices("entry", choices.keySet().toArray(new String[0]), choices.values().toArray(new String[0]));
@@ -213,8 +221,31 @@ public final class RouteProbe implements KioskPlugin {
         for (Map.Entry<String,RouteState> route : new java.util.ArrayList<>(routes.entrySet())) requestRoute(route.getKey(), route.getValue());
     }
 
+    private void refresh(String id) {
+        RouteState state = routes.get(id);
+        long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - clockStart);
+        if (host == null || state == null || state.loading || state.refreshing || now < state.nextRefresh) return;
+        state.nextRefresh = now + 30_000;
+        state.refreshing = true;
+        publishCurrent();
+        Map<String,Object> message = new HashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "tomtom");
+        message.put("service", "refresh");
+        message.put("service_data", Collections.singletonMap("config_entry_id", id));
+        host.haCall(message, (ok, data, error) -> {
+            synchronized (this) {
+                if (host == null || routes.get(id) != state) return;
+                state.refreshing = false;
+                if (ok) requestRoute(id, state);
+                else state.content.put("notice", "TomTom verversen mislukt");
+                publishCurrent();
+            }
+        });
+    }
+
     private void requestRoute(String id, RouteState state) {
-        if (state.loading) return;
+        if (state.loading || state.refreshing) return;
         state.loading = true;
         Map<String, Object> message = new HashMap<>();
         message.put("type", "tomtom/route");
@@ -240,10 +271,24 @@ public final class RouteProbe implements KioskPlugin {
                 content.clear();
                 content.put("ops", state.drawing.make(points, list(map(route.get("live")).get("sections"))));
                 content.put("tiles", state.drawing.tiles());
+                Map<?,?> live = map(route.get("live"));
+                putMinutes(content, "travel", route.get("duration"));
+                putMinutes(content, "delay", live.get("delay"));
+                Object at = live.get("at");
+                if (at instanceof String && ((String)at).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}.*")) {
+                    String stamp = (String)at;
+                    content.put("updated", stamp.substring(8,10) + "-" + stamp.substring(5,7) + " " + stamp.substring(11,16));
+                }
             }
         }
         state.content = content;
         publishCurrent();
+    }
+
+    private static void putMinutes(Map<String,Object> content, String key, Object value) {
+        if (!(value instanceof Number)) return;
+        double seconds = ((Number)value).doubleValue();
+        if (Double.isFinite(seconds) && seconds >= 0) content.put(key, Math.round(seconds / 60));
     }
 
     private static String readEntry(Map<String,Object> settings) {
@@ -280,6 +325,8 @@ public final class RouteProbe implements KioskPlugin {
             }
             Map<String,Object> layer = new HashMap<>(state.content);
             layer.put("markers", markers);
+            layer.put("title", titles.getOrDefault(route.getKey(), "TomTom Routepreview"));
+            layer.put("refreshing", state.refreshing || state.loading);
             drawings.put(route.getKey(), layer);
         }
         Map<String,Object> data = new HashMap<>();

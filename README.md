@@ -4,7 +4,7 @@ Map-only native dashboard card for Kiosk Satellite 2026.12.18+. It uses the same
 
 ## Install and configure
 
-Install `dist/tomtom-route-probe-0.6.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. Existing cards keep their settings and fall back to the plugin's previously selected default route until overridden.
+Install `dist/tomtom-route-probe-0.7.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. Existing cards keep their settings and fall back to the plugin's previously selected default route until overridden.
 
 - In each card's editor, set **Route (TomTom-reistijdensensor)** to the relevant TomTom travel-time sensor. The editor uses the native sensor picker, which also lists non-TomTom sensors; choose the `*_travel_time` entity from the TomTom integration. The sensor identifies the route; its value is not displayed.
 - To switch by time or trip state, add separate outbound and return cards and set their native **Visibility** conditions using Home Assistant helpers or other states. Configure the return trip as a separate routing entry in TomTom, with start and destination reversed. Select a person or device tracker on the return card to show their live position if it falls in the displayed route map.
@@ -18,3 +18,6 @@ The plugin caches up to four configured routes per kiosk and refreshes the set w
 Requires Python 3, JDK 17+ (`JAVA_HOME`), and Android SDK platform 35 plus build-tools (`ANDROID_HOME`). Run `sh build.sh` from the repository. It uses a pinned upstream SDK checkout in the ignored `.tooling/` directory, builds the Android ZIP, runs the mocked host integration tests, and checks the package. Actual tile rendering and editor previews need a live kiosk test. Reported issue: the route is visible in the editor but the authenticated network images are not, though live render works. This release does not claim to fix preview images. The Remote Admin editor captures a separate offscreen Flutter render; diagnose it separately from the native editor before changing the tile pipeline.
 
 A large TomTom reply can exceed the host's 32 KB WebSocket reply cap before the plugin receives it. Published geometry is bounded separately. Do not commit credentials or personal route coordinates.
+## Optional footer
+
+Set title visibility, with the TomTom route name as the fallback for an empty title. Travel time and the included traffic delay each have their own visibility and size. Optional status colors share the delay thresholds and colors set on the card. The Via line is manually entered per card: the integration's `tomtom/route` response does not provide an ordered road list, and a static label may not match a live detour. The timestamp is the integration's live computation time, not the plugin's read time. The refresh icon requests `tomtom.refresh` for that card's route, then reads it again; it is rate-limited per route and may consume TomTom quota. Automatic polling remains read-only. Map corners use the dashboard skin radius.

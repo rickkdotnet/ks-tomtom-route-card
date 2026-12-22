@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -38,6 +38,10 @@
     {
       "id": "probe",
       "title": "Test TomTom-route"
+    },
+    {
+      "id": "refresh",
+      "title": "Ververs gekozen TomTom-route"
     }
   ],
   "dashboard": {
@@ -137,6 +141,118 @@
             "max": 24,
             "step": 2,
             "default": 0
+          },
+          {
+            "key": "show_title",
+            "type": "switch",
+            "name": "Titel tonen",
+            "default": true
+          },
+          {
+            "key": "show_travel",
+            "type": "switch",
+            "name": "Reistijd tonen",
+            "default": false
+          },
+          {
+            "key": "show_delay",
+            "type": "switch",
+            "name": "Verkeersvertraging tonen",
+            "default": false
+          },
+          {
+            "key": "status_colors",
+            "type": "switch",
+            "name": "Kleur per verkeersstatus",
+            "default": false
+          },
+          {
+            "key": "show_via",
+            "type": "switch",
+            "name": "Via-regel tonen",
+            "default": false
+          },
+          {
+            "key": "show_updated",
+            "type": "switch",
+            "name": "Laatste TomTom-update tonen",
+            "default": false
+          },
+          {
+            "key": "show_refresh",
+            "type": "switch",
+            "name": "Verversknop tonen",
+            "default": false
+          },
+          {
+            "key": "travel_size",
+            "type": "number",
+            "name": "Lettergrootte reistijd",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 22
+          },
+          {
+            "key": "delay_size",
+            "type": "number",
+            "name": "Lettergrootte vertraging",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 14
+          },
+          {
+            "key": "via_size",
+            "type": "number",
+            "name": "Lettergrootte via-regel",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 13
+          },
+          {
+            "key": "warning_delay",
+            "type": "number",
+            "name": "Oranje vanaf (min)",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 5
+          },
+          {
+            "key": "critical_delay",
+            "type": "number",
+            "name": "Rood vanaf (min)",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 15
+          },
+          {
+            "key": "ok_color",
+            "type": "color",
+            "name": "Kleur normaal",
+            "default": "#16A34A"
+          },
+          {
+            "key": "warning_color",
+            "type": "color",
+            "name": "Kleur vertraagd",
+            "default": "#EA580C"
+          },
+          {
+            "key": "critical_color",
+            "type": "color",
+            "name": "Kleur zwaar vertraagd",
+            "default": "#DC2626"
+          },
+          {
+            "key": "via_text",
+            "type": "text",
+            "name": "Via-wegen (handmatig)",
+            "default": "",
+            "placeholder": "A7 - A8 - E22"
           }
         ]
       }
