@@ -213,12 +213,47 @@
         }
       },
       {
-        "type": "text",
-        "text": "=route_layer.travel + ' min'",
-        "size": "=config.travel_size",
-        "color": "=status_color",
-        "weight": "bold",
-        "visible": "=config.show_travel && route_layer.travel != null"
+        "type": "row",
+        "fill": true,
+        "align": "center",
+        "gap": 8,
+        "visible": "=(config.show_travel && route_layer.travel != null) || config.show_updated || config.show_refresh",
+        "children": [
+          {
+            "type": "text",
+            "text": "=route_layer.travel + ' min'",
+            "size": "=config.travel_size",
+            "weight": "bold",
+            "visible": "=config.show_travel && route_layer.travel != null"
+          },
+          {
+            "type": "row",
+            "gap": 6,
+            "visible": "=config.show_updated || config.show_refresh",
+            "children": [
+              {
+                "type": "text",
+                "text": "=route_layer.refreshing ? 'Verversen…' : (route_layer.updated != null ? ago(route_layer.updated) : 'Update onbekend')",
+                "size": 12,
+                "visible": "=config.show_updated",
+                "align": "end"
+              },
+              {
+                "type": "icon",
+                "icon": "mdi:refresh",
+                "size": 22,
+                "visible": "=config.show_refresh && route_layer.tiles != null && !route_layer.refreshing",
+                "tap": {
+                  "action": "navigate",
+                  "navigation_path": "='ks://plugin/tomtom-route-probe/refresh/' + encode(route_id)"
+                }
+              }
+            ],
+            "justify": "end",
+            "align": "center",
+            "flex": 1
+          }
+        ]
       },
       {
         "type": "text",
@@ -233,29 +268,6 @@
         "size": "=config.via_size",
         "visible": "=config.show_via && len(config.via_text ?? '') > 0",
         "max_lines": 2
-      },
-      {
-        "type": "row",
-        "gap": 6,
-        "visible": "=config.show_updated || config.show_refresh",
-        "children": [
-          {
-            "type": "text",
-            "text": "=route_layer.refreshing ? 'Verversen…' : (route_layer.updated != null ? 'Bijgewerkt ' + route_layer.updated : 'Update onbekend')",
-            "size": 12,
-            "visible": "=config.show_updated"
-          },
-          {
-            "type": "icon",
-            "icon": "mdi:refresh",
-            "size": 22,
-            "visible": "=config.show_refresh && route_layer.tiles != null && !route_layer.refreshing",
-            "tap": {
-              "action": "navigate",
-              "navigation_path": "='ks://plugin/tomtom-route-probe/refresh/' + encode(route_id)"
-            }
-          }
-        ]
       }
     ],
     "gap": 3

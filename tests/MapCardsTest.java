@@ -9,7 +9,9 @@ public class MapCardsTest {
     static final Map<String,PluginHost.CommandCallback> pending = new HashMap<>();
     static final Set<String> subscriptions = new HashSet<>();
     static List<Map<String,Object>> cards = List.of(Map.of("route_sensor", S_OUT), Map.of("route_sensor", S_BACK, "entities", List.of(Map.of("entity", "person.demo", "color", "#FF3300", "shape", "dot"), Map.of("entity", "person.home"), Map.of("entity", "person.away"))));
-    static int calls, refreshes;
+    static volatile int calls;
+    static int refreshes;
+    static final java.util.concurrent.CountDownLatch retried = new java.util.concurrent.CountDownLatch(1);
     static PluginHost.CommandCallback serviceReply;
     static String choiceKey;
     static Map<?,?> published;
@@ -20,7 +22,7 @@ public class MapCardsTest {
         List<?> points = List.of(List.of(lat, lon), List.of(lat+0.1, lon+0.1));
         return Map.of("points", points, "duration", 2460, "live", Map.of("delay", 220, "at", "2026-12-21T08:03:00+01:00", "sections", List.of(Map.of("points", points, "magnitude", 3))));
     }
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         PluginHost host = (PluginHost)Proxy.newProxyInstance(PluginHost.class.getClassLoader(), new Class[]{PluginHost.class}, (p,m,a) -> {
             switch (m.getName()) {
                 case "subscribe": subscriptions.add((String)a[0]); break;
@@ -36,7 +38,7 @@ public class MapCardsTest {
                     }
                     assert map(a[0]).get("type").equals("tomtom/route");
                     String id = (String)map(a[0]).get("config_entry_id");
-                    pending.put(id, (PluginHost.CommandCallback)a[1]); calls++; break;
+                    pending.put(id, (PluginHost.CommandCallback)a[1]); if (++calls == 6) retried.countDown(); break;
                 case "executeCommand":
                     Object data;
                     if (a[0].equals("getCardSettings")) data = Map.of("cards", Map.of("route", cards));
@@ -96,16 +98,25 @@ public class MapCardsTest {
         assert route(BACK).get("title").equals("Home");
         assert route(BACK).get("travel").equals(41L);
         assert route(BACK).get("delay").equals(4L);
-        assert route(BACK).get("updated").equals("21-12 08:03");
+        assert route(BACK).get("updated").equals("2026-12-21T08:03:00+01:00");
         probe.execute("refresh", Map.of("args", List.of("wrong")));
         probe.execute("refresh", Map.of("args", List.of(BACK)));
         probe.execute("refresh", Map.of("args", List.of(BACK)));
         assert refreshes == 1 && route(BACK).get("refreshing").equals(true);
         serviceReply.onResult(true, null, null);
         assert calls == 5;
-        pending.get(BACK).onResult(true, fixture(51, 4), null);
+        pending.get(BACK).onResult(true, fixture(51, 4), null); // Service replied before new route data was published.
+        assert route(BACK).get("refreshing").equals(true);
+        assert retried.await(5, java.util.concurrent.TimeUnit.SECONDS);
+        Map<String,Object> refreshed = new HashMap<>(fixture(51, 4));
+        refreshed.put("points", List.of(List.of(51.0, 4.0), List.of(51.1, 4.2)));
+        refreshed.put("live", Map.of("delay", 180, "at", "2026-12-21T08:05:00+01:00"));
+        pending.get(BACK).onResult(true, refreshed, null);
+        assert !route(BACK).get("ops").equals(ops);
+        assert route(BACK).get("updated").equals("2026-12-21T08:05:00+01:00");
         assert !route(BACK).containsKey("notice");
         assert route(BACK).get("refreshing").equals(false);
+        List<?> refreshedTiles = (List<?>)route(BACK).get("tiles");
         cards = List.of(Map.of("route_sensor", S_BACK));
         probe.onEvent("ks.cards.settings", Map.of());
         assert route(OUT) == null;
@@ -114,7 +125,7 @@ public class MapCardsTest {
         assert route(OUT) == null;
         probe.stop();
         pending.get(BACK).onResult(true, fixture(52, 5), null);
-        assert route(BACK).get("tiles").equals(tiles);
-        System.out.println("PASS: per-card routes, editor warmup, shared GPS/tile projection, visible refresh, stale map, removed route and stop");
+        assert route(BACK).get("tiles").equals(refreshedTiles);
+        System.out.println("PASS: per-card routes, editor warmup, shared GPS/tile projection, visible refresh, delayed refresh with changed geometry, stale map, removed route and stop");
     }
 }

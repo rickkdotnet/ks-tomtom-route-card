@@ -23,6 +23,8 @@ public final class RouteProbe implements KioskPlugin {
     private static final int MAX_ROUTES = 4;
     private static final class RouteState {
         boolean loading, refreshing;
+        Object beforeRefresh;
+        int refreshReads;
         long nextRefresh;
         RouteDrawing drawing;
         Map<String,Object> content = Collections.emptyMap();
@@ -226,6 +228,8 @@ public final class RouteProbe implements KioskPlugin {
         long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - clockStart);
         if (host == null || state == null || state.loading || state.refreshing || now < state.nextRefresh) return;
         state.nextRefresh = now + 30_000;
+        state.beforeRefresh = state.content.get("updated");
+        state.refreshReads = 0;
         state.refreshing = true;
         publishCurrent();
         Map<String,Object> message = new HashMap<>();
@@ -236,9 +240,11 @@ public final class RouteProbe implements KioskPlugin {
         host.haCall(message, (ok, data, error) -> {
             synchronized (this) {
                 if (host == null || routes.get(id) != state) return;
-                state.refreshing = false;
-                if (ok) requestRoute(id, state);
-                else state.content.put("notice", "TomTom verversen mislukt");
+                if (ok) readAfterRefresh(id, state);
+                else {
+                    state.refreshing = false;
+                    state.content.put("notice", "TomTom verversen mislukt");
+                }
                 publishCurrent();
             }
         });
@@ -246,6 +252,15 @@ public final class RouteProbe implements KioskPlugin {
 
     private void requestRoute(String id, RouteState state) {
         if (state.loading || state.refreshing) return;
+        readRoute(id, state);
+    }
+
+    private void readAfterRefresh(String id, RouteState state) {
+        state.refreshReads++;
+        readRoute(id, state);
+    }
+
+    private void readRoute(String id, RouteState state) {
         state.loading = true;
         Map<String, Object> message = new HashMap<>();
         message.put("type", "tomtom/route");
@@ -256,6 +271,26 @@ public final class RouteProbe implements KioskPlugin {
     private synchronized void finish(String id, RouteState state, boolean ok, Object data, String error) {
         if (host == null || routes.get(id) != state) return;
         state.loading = false;
+        if (state.refreshing) {
+            Object updated = map(map(data).get("live")).get("at");
+            boolean newGeometry = ok && RouteDrawing.points(map(data).get("points")).size() >= 2;
+            boolean fresh = newGeometry && (updated == null || !updated.equals(state.beforeRefresh));
+            if (!fresh && state.refreshReads < 5) {
+                int delay = 1 << (state.refreshReads - 1);
+                timer.schedule(() -> {
+                    synchronized (this) {
+                        if (host != null && routes.get(id) == state && state.refreshing) readAfterRefresh(id, state);
+                    }
+                }, delay, TimeUnit.SECONDS);
+                return;
+            }
+            state.refreshing = false;
+            if (!fresh) {
+                state.content.put("notice", "Nog geen nieuwe TomTom-route ontvangen");
+                publishCurrent();
+                return;
+            }
+        }
         Map<String,Object> content = new HashMap<>(state.content);
         if (!ok) {
             content.put("notice", state.drawing == null ? "Route ophalen mislukt" : "Laatst bekende route");
@@ -275,10 +310,7 @@ public final class RouteProbe implements KioskPlugin {
                 putMinutes(content, "travel", route.get("duration"));
                 putMinutes(content, "delay", live.get("delay"));
                 Object at = live.get("at");
-                if (at instanceof String && ((String)at).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}.*")) {
-                    String stamp = (String)at;
-                    content.put("updated", stamp.substring(8,10) + "-" + stamp.substring(5,7) + " " + stamp.substring(11,16));
-                }
+                if (at instanceof String && ((String)at).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}.*") && ((String)at).length() <= 64) content.put("updated", at);
             }
         }
         state.content = content;
