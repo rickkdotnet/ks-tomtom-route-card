@@ -1,6 +1,5 @@
 {
   "type": "box",
-  "shell": false,
   "padding": "=config.map_inset ?? 0",
   "let": {
     "route_id": "=len(config.route_sensor ?? '') > 0 ? data.probe.selections[config.route_sensor] : data.probe.default_id",
@@ -16,7 +15,8 @@
         "type": "text",
         "text": "=len(config.title ?? '') > 0 ? config.title : (route_layer.title ?? 'TomTom Routepreview')",
         "weight": "bold",
-        "visible": "=config.show_title"
+        "visible": "=config.show_title",
+        "size": "=config.title_size ?? size.title"
       },
       {
         "type": "box",
@@ -217,14 +217,15 @@
         "fill": true,
         "align": "center",
         "gap": 8,
-        "visible": "=(config.show_travel && route_layer.travel != null) || config.show_updated || config.show_refresh",
+        "visible": "=(config.show_eta && route_layer.travel_seconds != null) || config.show_updated || config.show_refresh",
         "children": [
           {
             "type": "text",
-            "text": "=route_layer.travel + ' min'",
-            "size": "=config.travel_size",
+            "text": "='ETA ' + time(now.ms + route_layer.travel_seconds * 1000)",
+            "size": "=config.eta_size",
             "weight": "bold",
-            "visible": "=config.show_travel && route_layer.travel != null"
+            "max_lines": 1,
+            "visible": "=config.show_eta && route_layer.travel_seconds != null"
           },
           {
             "type": "row",
@@ -236,7 +237,9 @@
                 "text": "=route_layer.refreshing ? 'Verversen…' : (route_layer.updated != null ? ago(route_layer.updated) : 'Update onbekend')",
                 "size": 12,
                 "visible": "=config.show_updated",
-                "align": "end"
+                "align": "end",
+                "max_lines": 1,
+                "flex": 1
               },
               {
                 "type": "icon",
@@ -256,18 +259,26 @@
         ]
       },
       {
-        "type": "text",
-        "text": "='incl. +' + route_layer.delay + ' min traffic'",
-        "size": "=config.delay_size",
-        "color": "=status_color",
-        "visible": "=config.show_delay && route_layer.delay != null"
-      },
-      {
-        "type": "text",
-        "text": "='Via ' + config.via_text",
-        "size": "=config.via_size",
-        "visible": "=config.show_via && len(config.via_text ?? '') > 0",
-        "max_lines": 2
+        "type": "row",
+        "gap": 8,
+        "align": "center",
+        "visible": "=(config.show_travel && route_layer.travel != null) || (config.show_delay && route_layer.delay != null)",
+        "children": [
+          {
+            "type": "text",
+            "text": "=route_layer.travel + ' min'",
+            "size": "=config.travel_size",
+            "weight": "bold",
+            "visible": "=config.show_travel && route_layer.travel != null"
+          },
+          {
+            "type": "text",
+            "text": "='incl. +' + route_layer.delay + ' min traffic'",
+            "size": "=config.delay_size",
+            "color": "=status_color",
+            "visible": "=config.show_delay && route_layer.delay != null"
+          }
+        ]
       }
     ],
     "gap": 3

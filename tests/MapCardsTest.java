@@ -97,6 +97,7 @@ public class MapCardsTest {
         assert route(BACK).get("notice").equals("Laatst bekende route");
         assert route(BACK).get("title").equals("Home");
         assert route(BACK).get("travel").equals(41L);
+        assert route(BACK).get("travel_seconds").equals(2460L);
         assert route(BACK).get("delay").equals(4L);
         assert route(BACK).get("updated").equals("2026-12-21T08:03:00+01:00");
         probe.execute("refresh", Map.of("args", List.of("wrong")));

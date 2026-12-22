@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "tomtom-route-probe",
   "name": "TomTom Route Probe",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
@@ -167,12 +167,6 @@
             "default": false
           },
           {
-            "key": "show_via",
-            "type": "switch",
-            "name": "Via-regel tonen",
-            "default": false
-          },
-          {
             "key": "show_updated",
             "type": "switch",
             "name": "Laatste TomTom-update tonen",
@@ -201,15 +195,6 @@
             "max": 48,
             "step": 1,
             "default": 14
-          },
-          {
-            "key": "via_size",
-            "type": "number",
-            "name": "Lettergrootte via-regel",
-            "min": 8,
-            "max": 48,
-            "step": 1,
-            "default": 13
           },
           {
             "key": "warning_delay",
@@ -248,11 +233,28 @@
             "default": "#DC2626"
           },
           {
-            "key": "via_text",
-            "type": "text",
-            "name": "Via-wegen (handmatig)",
-            "default": "",
-            "placeholder": "A7 - A8 - E22"
+            "key": "show_eta",
+            "type": "switch",
+            "name": "ETA tonen",
+            "default": false
+          },
+          {
+            "key": "eta_size",
+            "type": "number",
+            "name": "Lettergrootte ETA",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 22
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Lettergrootte titel",
+            "min": 8,
+            "max": 48,
+            "step": 1,
+            "default": 20
           }
         ]
       }

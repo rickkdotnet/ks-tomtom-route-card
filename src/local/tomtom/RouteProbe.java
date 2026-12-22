@@ -307,7 +307,9 @@ public final class RouteProbe implements KioskPlugin {
                 content.put("ops", state.drawing.make(points, list(map(route.get("live")).get("sections"))));
                 content.put("tiles", state.drawing.tiles());
                 Map<?,?> live = map(route.get("live"));
-                putMinutes(content, "travel", route.get("duration"));
+                Object duration = route.get("duration");
+                putMinutes(content, "travel", duration);
+                if (content.containsKey("travel")) content.put("travel_seconds", ((Number)duration).longValue());
                 putMinutes(content, "delay", live.get("delay"));
                 Object at = live.get("at");
                 if (at instanceof String && ((String)at).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}.*") && ((String)at).length() <= 64) content.put("updated", at);
