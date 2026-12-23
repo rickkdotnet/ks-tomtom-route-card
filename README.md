@@ -4,7 +4,7 @@ Map-only native dashboard card for Kiosk Satellite 2026.12.18+. It uses the same
 
 ## Install and configure
 
-Install `dist/tomtom-route-probe-0.9.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. Existing cards keep their settings and fall back to the plugin's previously selected default route until overridden.
+Install `dist/ks-tomtom-route-card-0.9.0.zip` in Plugin Manager → Developer Tools → Install from ZIP. The new plugin ID is treated as a separate plugin: reconfigure cards and plugin settings that used the old ID.
 
 - In each card's editor, set **Route (TomTom travel time sensor)** to the relevant TomTom travel-time sensor. The editor uses the native sensor picker, which also lists non-TomTom sensors; choose the `*_travel_time` entity from the TomTom integration. The sensor identifies the route; its value is not displayed.
 - To switch by time or trip state, add separate outbound and return cards and set their native **Visibility** conditions using Home Assistant helpers or other states. Configure the return trip as a separate routing entry in TomTom, with start and destination reversed. Select a person or device tracker on the return card to show their live position if it falls in the displayed route map.

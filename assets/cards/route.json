@@ -254,7 +254,7 @@
                 "visible": "=config.show_refresh && route_layer.tiles != null && !route_layer.refreshing",
                 "tap": {
                   "action": "navigate",
-                  "navigation_path": "='ks://plugin/tomtom-route-probe/refresh/' + encode(route_id)"
+                  "navigation_path": "='ks://plugin/ks-tomtom-route-card/refresh/' + encode(route_id)"
                 }
               }
             ],
