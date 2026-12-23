@@ -6,6 +6,12 @@ A native dashboard card for Kiosk Satellite 2026.12.18 or later. It shows a TomT
 
 I vibe-coded this hobby project for my own setup. I’m sharing it mainly for inspiration and so other people don’t have to reinvent the wheel. I’ll consider issues and pull requests, but I’m a chaotic hobbyist, not a professional developer. Please don’t count on quick replies, fixes, or regular releases.
 
+## Installation
+
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=rickkdotnet/ks-tomtom-route-card)
+
+The button requires a published release. Review the plugin in Kiosk Satellite before you choose **Trust and install**. If the button does not open the app, use **Settings > Plugin Manager > Add plugin**, paste `https://github.com/rickkdotnet/ks-tomtom-route-card`, and choose **Preview**.
+
 ## Configure the card
 
 If you used an earlier development build, `ks-tomtom-route-card` is a new plugin ID. Reconfigure cards and settings that used the old ID.
@@ -17,11 +23,20 @@ If you used an earlier development build, `ks-tomtom-route-card` is a new plugin
 
 The plugin caches up to four configured routes per kiosk and refreshes the set while any route card is shown. The SDK reports visibility by card type, not by instance. Default interval: two minutes (adjustable from one to fifteen). Hidden cards do not trigger periodic polling. A transient HA error keeps the previous route with a status caption. `Reload TomTom route` refreshes manually. Under Entities, set the color and optionally the shape (auto, pin, dot) per row; icons are not configurable. In auto mode people are purple dots and other entities follow the card marker style. An entity with GPS is drawn at those coordinates; a person reporting home without GPS is drawn at zone.home and labelled `(thuis)` if names are enabled. People away without any coordinates are not plotted. The host tracks at most 15 selected entities plus the home zone. Zones are markers, not radius circles. No GPS trail, fit-to-entities or automatic direction switching is implemented by the plugin itself.
 
+## Data and privacy
+
+The plugin reads route and traffic data and the states of selected entities from your connected Home Assistant instance. The card requests map tiles through Home Assistant. The plugin does not send entity positions, routes, or credentials to TomTom or another external service directly. Manual refresh calls the Home Assistant TomTom integration, which can contact TomTom and consume your API quota.
+
 ## Build and test
 
 Requires Python 3, JDK 17+ (`JAVA_HOME`), and Android SDK platform 35 plus build-tools (`ANDROID_HOME`). Run `sh build.sh` from the repository. It uses a pinned upstream SDK checkout in the ignored `.tooling/` directory, builds the Android ZIP, runs the mocked host integration tests, and checks the package. Actual tile rendering and editor previews need a live kiosk test. Reported issue: the route is visible in the editor but the authenticated network images are not, though live render works. This release does not claim to fix preview images. The Remote Admin editor captures a separate offscreen Flutter render; diagnose it separately from the native editor before changing the tile pipeline.
 
 A large TomTom reply can exceed the host's 32 KB WebSocket reply cap before the plugin receives it. Published geometry is bounded separately. Do not commit credentials or personal route coordinates.
+
+## Release
+
+Set the version in `kiosk-satellite-plugin.json` and publish a stable GitHub release with a matching tag, such as `v0.9.0`. Do not upload assets by hand. The Release workflow builds and tests the plugin, then attaches the ZIP, SHA-256 checksum, and manifest. Wait for the workflow to succeed before running the [Kiosk Satellite submission check](https://github.com/jxlarrea/kiosk-satellite-plugins#submit-your-plugin).
+
 ## Optional footer
 
 The card uses the standard themed dashboard background. The title is optional, uses the route name when empty, and has configurable size. Enable ETA to show the kiosk's current time plus the latest travel duration. ETA defaults to a 24-hour clock. Select System setting to use the device format exposed to the native template. The template updates its clock every minute without a Home Assistant request. The SDK places custom appearance settings in the plugin card section; related controls are ordered together there. The relative update time and refresh button sit on the right of that row; optional travel time and included traffic delay share the next row. Only the delay uses the configured status colors. The manual Via line has been removed. The relative timestamp reflects TomTom's computation time. The refresh icon requests `tomtom.refresh` for that card's route, then rereads geometry and metrics with bounded backoff; it is rate-limited per route and may consume TomTom quota. Automatic polling remains read-only. Map corners use the dashboard skin radius.
