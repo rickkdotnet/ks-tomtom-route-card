@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "apiVersion": 1,
   "id": "tomtom-route-probe",
-  "name": "TomTom Route Probe",
+  "name": "TomTom Route Card",
   "version": "0.9.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
