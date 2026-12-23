@@ -14,7 +14,19 @@ public class MapCardsTest {
     static final java.util.concurrent.CountDownLatch retried = new java.util.concurrent.CountDownLatch(1);
     static PluginHost.CommandCallback serviceReply;
     static String choiceKey;
-    static Map<?,?> published;
+    static volatile Map<?,?> published;
+    static long lastPublish;
+    static void await(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() >= deadline) throw new AssertionError("Card state was not published");
+            Thread.sleep(5);
+        }
+    }
+    static boolean has(String id, String key, Object value) {
+        Map<?,?> layer = route(id);
+        return layer != null && Objects.equals(layer.get(key), value);
+    }
     static List<String> choices;
     static Map<?,?> map(Object value) { return (Map<?,?>)value; }
     static Map<?,?> route(String id) { return map(map(published.get("routes")).get(id)); }
@@ -30,7 +42,11 @@ public class MapCardsTest {
                 case "haSubscribe": choiceKey = (String)a[0]; break;
                 case "haUnsubscribe": assert a[0].equals(choiceKey); break;
                 case "setSettingChoices": choices = Arrays.asList((String[])a[2]); break;
-                case "publishCardData": published = map(a[1]); break;
+                case "publishCardData":
+                    long now = System.nanoTime();
+                    assert lastPublish == 0 || now - lastPublish >= java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(100);
+                    lastPublish = now;
+                    published = map(a[1]); break;
                 case "haCall":
                     if ("call_service".equals(map(a[0]).get("type"))) {
                         assert a[0].equals(Map.of("type", "call_service", "domain", "tomtom", "service", "refresh", "service_data", Map.of("config_entry_id", BACK)));
@@ -57,6 +73,7 @@ public class MapCardsTest {
         String result = "TOMTOM_ROUTES\n" + OUT + "\tOffice\t" + S_OUT + "\n" + BACK + "\tHome\t" + S_BACK;
         probe.onEvent("ks.ha.subscription." + choiceKey, Map.of("type", "event", "event", Map.of("result", result)));
         assert choices.equals(List.of("Office", "Home"));
+        await(() -> map(published.get("selections")).size() == 2);
         assert map(published.get("selections")).equals(Map.of(S_OUT, OUT, S_BACK, BACK));
         assert calls == 2; // Warm both configured routes even before the cards are shown.
         probe.onEvent("ks.ha.entity.person.demo", Map.of("status", "available", "attributes", Map.of("latitude", 51.0, "longitude", 4.0, "friendly_name", "Demo")));
@@ -65,6 +82,7 @@ public class MapCardsTest {
         probe.onEvent("ks.ha.entity.zone.home", Map.of("status", "available", "attributes", Map.of("latitude", 51.05, "longitude", 4.05)));
         pending.get(BACK).onResult(true, fixture(51, 4), null);
         pending.get(OUT).onResult(true, fixture(52, 5), null);
+        await(() -> has(OUT, "refreshing", false) && has(BACK, "refreshing", false));
         assert !route(BACK).get("tiles").equals(route(OUT).get("tiles"));
         assert map(route(OUT).get("markers")).isEmpty();
         Map<?,?> marker = map(map(route(BACK).get("markers")).get("person.demo"));
@@ -94,6 +112,7 @@ public class MapCardsTest {
         probe.execute("probe", Map.of());
         assert calls == 4; // No duplicate reads in flight.
         pending.get(BACK).onResult(false, null, "timeout");
+        await(() -> has(BACK, "notice", "stale"));
         assert route(BACK).get("tiles").equals(tiles);
         assert route(BACK).get("notice").equals("stale");
         assert route(BACK).get("title").equals("Home");
@@ -104,6 +123,7 @@ public class MapCardsTest {
         probe.execute("refresh", Map.of("args", List.of("wrong")));
         probe.execute("refresh", Map.of("args", List.of(BACK)));
         probe.execute("refresh", Map.of("args", List.of(BACK)));
+        await(() -> has(BACK, "refreshing", true));
         assert refreshes == 1 && route(BACK).get("refreshing").equals(true);
         serviceReply.onResult(true, null, null);
         assert calls == 5;
@@ -114,6 +134,7 @@ public class MapCardsTest {
         refreshed.put("points", List.of(List.of(51.0, 4.0), List.of(51.1, 4.2)));
         refreshed.put("live", Map.of("delay", 180, "at", "2026-12-21T08:05:00+01:00"));
         pending.get(BACK).onResult(true, refreshed, null);
+        await(() -> has(BACK, "updated", "2026-12-21T08:05:00+01:00"));
         assert !route(BACK).get("ops").equals(ops);
         assert route(BACK).get("updated").equals("2026-12-21T08:05:00+01:00");
         assert !route(BACK).containsKey("notice");
@@ -121,13 +142,34 @@ public class MapCardsTest {
         List<?> refreshedTiles = (List<?>)route(BACK).get("tiles");
         cards = List.of(Map.of("route_sensor", S_BACK));
         probe.onEvent("ks.cards.settings", Map.of());
-        assert route(OUT) == null;
+        await(() -> route(OUT) == null);
         assert !subscriptions.contains("ha.entity.person.demo");
         pending.get(OUT).onResult(true, fixture(52, 5), null);
         assert route(OUT) == null;
         probe.stop();
         pending.get(BACK).onResult(true, fixture(52, 5), null);
         assert route(BACK).get("tiles").equals(refreshedTiles);
-        System.out.println("PASS: per-card routes, editor warmup, shared GPS/tile projection, visible refresh, delayed refresh with changed geometry, stale map, removed route and stop");
+        List<Map<String,Object>> more = new ArrayList<>();
+        more.add(Map.of("route_sensor", S_BACK));
+        StringBuilder allRoutes = new StringBuilder(result);
+        for (int i = 0; i < 4; i++) {
+            String id = String.format("01M8MJGYF2QAW85S69KQWQ65Q%d", i);
+            String sensor = "sensor.extra" + i + "_travel_time";
+            more.add(Map.of("route_sensor", sensor));
+            allRoutes.append("\n").append(id).append("\tExtra ").append(i).append("\t").append(sensor);
+        }
+        cards = more;
+        lastPublish = 0;
+        probe.start(host, Map.of());
+        probe.onEvent("ks.ha.subscription." + choiceKey, Map.of("type", "event", "event", Map.of("result", allRoutes.toString())));
+        String fifth = "01M8MJGYF2QAW85S69KQWQ65Q3";
+        await(() -> has(fifth, "notice", "route_limit"));
+        assert !pending.containsKey(fifth);
+        pending.get(BACK).onResult(false, null, "initial read failed");
+        probe.execute("refresh", Map.of("args", List.of(BACK)));
+        serviceReply.onResult(false, null, "rejected");
+        await(() -> has(BACK, "notice", "refresh_failed") && has(BACK, "refreshing", false));
+        probe.stop();
+        System.out.println("PASS: refresh rejection, fifth-route notice, throttling and trailing publication; per-card routes, editor warmup, shared GPS/tile projection, visible refresh, delayed refresh with changed geometry, stale map, removed route and stop");
     }
 }

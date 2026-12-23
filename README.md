@@ -2,8 +2,6 @@
 
 A native dashboard card for Kiosk Satellite 2026.12.18 or later. It requires the [TomTom integration for Home Assistant](https://github.com/somansch/tomtom) and Home Assistant 2026.9 or later. It shows your route, traffic, ETA, and optional live markers on the same OpenStreetMap tiles as the built-in Map card. No separate map credentials are needed.
 
-![Original route-line icon](assets/icon.png)
-
 ![TomTom Route Card showing a route, ETA, and traffic delay](docs/images/route-card.png)
 
 Unofficial. Not affiliated with, endorsed by, or supported by TomTom. “TomTom” and its logo are trademarks of TomTom International B.V.

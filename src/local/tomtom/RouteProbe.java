@@ -35,6 +35,9 @@ public final class RouteProbe implements KioskPlugin {
     private Set<String> selectedSensors = Collections.emptySet();
     private boolean usesDefault;
     private Map<String,Object> lastPublished;
+    private long lastPublishNanos;
+    private static final long PUBLISH_INTERVAL = TimeUnit.MILLISECONDS.toNanos(110);
+    private ScheduledFuture<?> pendingPublish;
     private int minutes = 2;
     private ScheduledExecutorService timer;
     private ScheduledFuture<?> polling, markerUpdate;
@@ -110,6 +113,7 @@ public final class RouteProbe implements KioskPlugin {
         shown = false; host = null;
         if (timer != null) timer.shutdownNow();
         polling = null; markerUpdate = null; choiceKey = null; choiceRun = null;
+        pendingPublish = null;
         routes.clear(); sensors = Collections.emptyMap(); selectedSensors = Collections.emptySet();
         watched.clear(); entities.clear(); usesDefault = false; lastPublished = null;
     }
@@ -243,6 +247,7 @@ public final class RouteProbe implements KioskPlugin {
                 if (ok) readAfterRefresh(id, state);
                 else {
                     state.refreshing = false;
+                    state.content = new HashMap<>(state.content);
                     state.content.put("notice", "refresh_failed");
                 }
                 publishCurrent();
@@ -334,6 +339,17 @@ public final class RouteProbe implements KioskPlugin {
     private static Map<?, ?> map(Object o) { return o instanceof Map ? (Map<?, ?>) o : Collections.emptyMap(); }
 
     private void publishCurrent() {
+        if (host == null || pendingPublish != null) return;
+        long remaining = PUBLISH_INTERVAL - (System.nanoTime() - lastPublishNanos);
+        if (lastPublished != null && remaining > 0) {
+            pendingPublish = timer.schedule(() -> {
+                synchronized (this) {
+                    pendingPublish = null;
+                    publishCurrent();
+                }
+            }, remaining, TimeUnit.NANOSECONDS);
+            return;
+        }
         Map<String,Object> drawings = new HashMap<>();
         for (Map.Entry<String,RouteState> route : routes.entrySet()) {
             RouteState state = route.getValue();
@@ -366,12 +382,18 @@ public final class RouteProbe implements KioskPlugin {
         Map<String,Object> data = new HashMap<>();
         data.put("default_id", entry);
         Map<String,String> selected = new HashMap<>();
-        for (String sensor : selectedSensors) if (sensors.containsKey(sensor) && selected.size() < 32) selected.put(sensor, sensors.get(sensor));
+        for (String sensor : selectedSensors) {
+            String id = sensors.get(sensor);
+            if (id == null || selected.size() >= 32) continue;
+            selected.put(sensor, id);
+            if (!routes.containsKey(id)) drawings.put(id, Collections.singletonMap("notice", "route_limit"));
+        }
         data.put("selections", selected);
         data.put("routes", drawings);
         if (!data.equals(lastPublished)) {
             host.publishCardData("probe", data);
             lastPublished = data;
+            lastPublishNanos = System.nanoTime();
         }
     }
 }
