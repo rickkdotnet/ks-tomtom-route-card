@@ -359,7 +359,7 @@ public final class RouteProbe implements KioskPlugin {
             }
             Map<String,Object> layer = new HashMap<>(state.content);
             layer.put("markers", markers);
-            layer.put("title", titles.getOrDefault(route.getKey(), "TomTom Routepreview"));
+            layer.put("title", titles.getOrDefault(route.getKey(), "TomTom Route Card"));
             layer.put("refreshing", state.refreshing || state.loading);
             drawings.put(route.getKey(), layer);
         }

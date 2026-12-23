@@ -1,6 +1,12 @@
 # TomTom Route Card
 
-A native dashboard card for Kiosk Satellite 2026.12.18 or later. It shows a TomTom route, traffic, and optional live markers on a map. It uses the same OpenStreetMap tiles as the built-in Map card through Home Assistant 2026.9 or later. No separate map credentials are needed.
+A native dashboard card for Kiosk Satellite 2026.12.18 or later. It requires the [TomTom integration for Home Assistant](https://github.com/somansch/tomtom) and Home Assistant 2026.9 or later. It shows your route, traffic, ETA, and optional live markers on the same OpenStreetMap tiles as the built-in Map card. No separate map credentials are needed.
+
+![Original route-line icon](assets/icon.png)
+
+![TomTom Route Card showing a route, ETA, and traffic delay](docs/images/route-card.png)
+
+Unofficial. Not affiliated with, endorsed by, or supported by TomTom. “TomTom” and its logo are trademarks of TomTom International B.V.
 
 ## About this project
 
@@ -13,8 +19,6 @@ I vibe-coded this hobby project for my own setup. I’m sharing it mainly for in
 The button requires a published release. Review the plugin in Kiosk Satellite before you choose **Trust and install**. If the button does not open the app, use **Settings > Plugin Manager > Add plugin**, paste `https://github.com/rickkdotnet/ks-tomtom-route-card`, and choose **Preview**.
 
 ## Configure the card
-
-If you used an earlier development build, `ks-tomtom-route-card` is a new plugin ID. Reconfigure cards and settings that used the old ID.
 
 - In each card's editor, set **Route (TomTom travel time sensor)** to the relevant TomTom travel-time sensor. The editor uses the native sensor picker, which also lists non-TomTom sensors; choose the `*_travel_time` entity from the TomTom integration. The sensor identifies the route; its value is not displayed.
 - To switch by time or trip state, add separate outbound and return cards and set their native **Visibility** conditions using Home Assistant helpers or other states. Configure the return trip as a separate routing entry in TomTom, with start and destination reversed. Select a person or device tracker on the return card to show their live position if it falls in the displayed route map.

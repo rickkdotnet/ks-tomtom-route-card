@@ -3,11 +3,12 @@
   "apiVersion": 1,
   "id": "ks-tomtom-route-card",
   "name": "TomTom Route Card",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "entryClass": "local.tomtom.RouteProbe",
   "description": "Shows TomTom traffic on the same Home Assistant map tiles as the native Map card.",
+  "icon": "icon.png",
   "author": "Max",
   "license": "Apache-2.0",
   "capabilities": [
@@ -48,7 +49,8 @@
     "cards": [
       {
         "key": "route",
-        "name": "TomTom Routepreview",
+        "name": "TomTom Route Card",
+        "description": "Show a route, live traffic, ETA, and optional location markers from Home Assistant.",
         "template": "cards/route.json",
         "size": {
           "columns": 12,
