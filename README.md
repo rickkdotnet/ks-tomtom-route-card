@@ -52,4 +52,4 @@ The editor and plugin settings are in English. Card language is per card and def
 
 ## License
 
-The short version: do whatever the fuck you want with my work. Use it, change it, sell it, or share it. The actual terms are [Apache License 2.0](LICENSE): keep the required notices, mark modified files when you redistribute them, and don’t expect a warranty. Third-party projects and data keep their own terms.
+The short version: do whatever you want with my work. Use it, change it, sell it, or share it. The actual terms are [Apache License 2.0](LICENSE): keep the required notices, mark modified files when you redistribute them, and don’t expect a warranty. Third-party projects and data keep their own terms.
